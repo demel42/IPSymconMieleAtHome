@@ -74,8 +74,17 @@ class MieleAtHomeSplitter extends IPSModule
         $this->InstallVarProfiles(false);
 
         $this->RegisterTimer('RenewTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "RenewToken", "");');
+        $this->RegisterTimer('ParentCheck', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "ParentCheck", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
+    }
+
+    public function Destroy()
+    {
+        if (IPS_InstanceExists($this->InstanceID) == false) {
+            $this->CleanupOAuth();
+        }
+        parent::Destroy();
     }
 
     public function MessageSink($timestamp, $senderID, $message, $data)
@@ -83,27 +92,119 @@ class MieleAtHomeSplitter extends IPSModule
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
-            if ($oauth_type == self::$CONNECTION_OAUTH) {
-                $this->RegisterOAuth($this->oauthIdentifer);
-            }
             $module_disable = $this->ReadPropertyBoolean('module_disable');
-            if ($module_disable == false) {
+            $invalid_states = [self::$IS_INVALIDPREREQUISITES, self::$IS_UPDATEUNCOMPLETED, self::$IS_INVALIDCONFIG];
+            if ($module_disable == false && in_array($this->GetStatus(), $invalid_states) == false) {
+                $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
+                if ($oauth_type == self::$CONNECTION_OAUTH) {
+                    $this->RegisterOAuth($this->oauthIdentifer);
+                }
                 $this->SetRefreshTimer();
             }
         }
 
+        // $data[0] = neuer Status, $data[1] = alter Status
         $use_event_api = $this->ReadPropertyBoolean('use_event_api');
         if ($use_event_api) {
             if (IPS_GetKernelRunlevel() == KR_READY && $message == IM_CHANGESTATUS && $senderID == $this->GetConnectionID()) {
                 $this->SendDebug(__FUNCTION__, 'timestamp=' . $timestamp . ', senderID=' . $senderID . ', message=' . $message . ', data=' . print_r($data, true), 0);
-                if ($data[0] == IS_ACTIVE && $data[1] != IS_ACTIVE) {
-                    $module_disable = $this->ReadPropertyBoolean('module_disable');
-                    if ($module_disable == false) {
-                        $this->MaintainTimer('RenewTimer', 60 * 1000);
-                    }
+                if ($data[0] == $data[1]) {
+                    // kein echter Wechsel (z. B. nach IPS_ApplyChanges() des IO)
+                    return;
                 }
+                // jeder Statuswechsel des IO wird protokolliert, auch ohne Reaktion des Splitters
+                $log = 'IO status ' . $data[1] . ' => ' . $data[0];
+                $module_disable = $this->ReadPropertyBoolean('module_disable');
+                if ($module_disable) {
+                    $log .= ' (instance disabled)';
+                } elseif ($data[0] >= IS_EBASE) {
+                    // Fehler im SSE-IO (meist abgelaufener/abgewiesener Token): Prüfung anstoßen, sofern nicht schon aktiv
+                    if ($this->GetBuffer('ParentErrorCount') == '') {
+                        $log .= ' (error), check in 5s';
+                        $this->SetBuffer('ParentErrorCount', '0');
+                        $this->MaintainTimer('ParentCheck', 5 * 1000);
+                    } else {
+                        $log .= ' (error), check already pending';
+                    }
+                } elseif ($data[0] == IS_ACTIVE) {
+                    $log .= ' (active)';
+                    $this->SetBuffer('ParentErrorCount', '');
+                    $this->MaintainTimer('ParentCheck', 0);
+                } elseif ($data[0] == IS_INACTIVE) {
+                    $log .= ' (inactive)';
+                }
+                $this->AddModuleActivity($log);
             }
+        }
+    }
+
+    // Reaktion auf einen Fehler des SSE-IO
+    // - Token abgelaufen bzw. läuft bald ab: sofort erneuern (setzt den IO mit dem neuen Token neu auf)
+    // - Token noch gültig: dem IO zunächst 5 Minuten für den eigenen Reconnect lassen
+    // - IO weiterhin im Fehler: Token erneuern und IO neu aufsetzen, dann mit wachsendem Abstand (bis 60 Minuten) wiederholen
+    private function ParentCheck()
+    {
+        $this->MaintainTimer('ParentCheck', 0);
+
+        $cID = $this->GetConnectionID();
+        $io_status = IPS_InstanceExists($cID) ? IPS_GetInstance($cID)['InstanceStatus'] : 0;
+        if ($io_status < IS_EBASE) {
+            $this->SendDebug(__FUNCTION__, 'IO status ' . $io_status . ' => nothing to do', 0);
+            $this->AddModuleActivity('IO status ' . $io_status . ', no action');
+            $this->SetBuffer('ParentErrorCount', '');
+            return;
+        }
+
+        $module_disable = $this->ReadPropertyBoolean('module_disable');
+        $use_event_api = $this->ReadPropertyBoolean('use_event_api');
+        if ($module_disable || $use_event_api == false || $this->CheckStatus() == self::$STATUS_INVALID) {
+            $this->SendDebug(__FUNCTION__, 'instance disabled/invalid => skip', 0);
+            $this->SetBuffer('ParentErrorCount', '');
+            return;
+        }
+
+        $count = (int) $this->GetBuffer('ParentErrorCount');
+        $remaining = $this->GetAccessTokenExpiration() - time();
+        $this->SendDebug(__FUNCTION__, 'IO status ' . $io_status . ', count=' . $count . ', access_token remaining ' . $remaining . 's', 0);
+
+        if ($remaining < 15 * 60) {
+            $this->AddModuleActivity('IO error ' . $io_status . ', access_token expired/expiring => renew');
+        } elseif ($count == 0) {
+            $this->AddModuleActivity('IO error ' . $io_status . ', access_token valid => wait 5m for reconnect of IO');
+            $this->SetBuffer('ParentErrorCount', '1');
+            $this->MaintainTimer('ParentCheck', 5 * 60 * 1000);
+            return;
+        } else {
+            $this->AddModuleActivity('IO still in error ' . $io_status . ' => renew access_token, restart IO');
+        }
+
+        // ein neuer Token setzt den IO über UpdateConfigurationForParent() ohnehin neu auf,
+        // ist der Token unverändert, wird der IO ausdrücklich neu gestartet
+        $old_token = $this->GetAccessToken();
+        $this->RenewToken();
+        if ($this->GetAccessToken() == $old_token) {
+            $this->RestartParent();
+        }
+
+        $count++;
+        $min = min(5 * (2 ** ($count - 1)), 60);
+        $this->SetBuffer('ParentErrorCount', (string) $count);
+        $this->MaintainTimer('ParentCheck', $min * 60 * 1000);
+    }
+
+    // IO kurz inaktiv und wieder aktiv setzen, damit er sich mit der aktuellen Konfiguration neu verbindet
+    private function RestartParent()
+    {
+        $cID = $this->GetConnectionID();
+        if (IPS_InstanceExists($cID) == false) {
+            return;
+        }
+        if (IPS_GetInstance($cID)['InstanceStatus'] >= IS_EBASE && IPS_GetProperty($cID, 'Active') == true) {
+            $this->SendDebug(__FUNCTION__, 'set parent inactive', 0);
+            $this->AddModuleActivity('restart IO');
+            IPS_SetProperty($cID, 'Active', false);
+            IPS_ApplyChanges($cID);
+            $this->UpdateConfigurationForParent();
         }
     }
 
@@ -116,7 +217,7 @@ class MieleAtHomeSplitter extends IPSModule
             ],
             [
                 'Name'  => 'Accept-Language',
-                'Value' => 'de',
+                'Value' => $this->ReadPropertyString('language') != '' ? $this->ReadPropertyString('language') : 'de',
             ],
         ];
         $access_token = $this->GetAccessToken();
@@ -129,7 +230,7 @@ class MieleAtHomeSplitter extends IPSModule
 
         $module_disable = $this->ReadPropertyBoolean('module_disable');
         $use_event_api = $this->ReadPropertyBoolean('use_event_api');
-        $active = $module_disable != true && $use_event_api && $access_token != [];
+        $active = $module_disable != true && $use_event_api && $access_token != '';
 
         $j = [
             'Active'     => $active,
@@ -139,7 +240,7 @@ class MieleAtHomeSplitter extends IPSModule
             'VerifyPeer' => true,
         ];
         $d = json_encode($j, JSON_UNESCAPED_SLASHES);
-        $this->SendDebug(__FUNCTION__, $d, 0);
+        $this->SendDebug(__FUNCTION__, $this->MaskSecrets($d, [$access_token]), 0);
         return $d;
     }
 
@@ -200,6 +301,9 @@ class MieleAtHomeSplitter extends IPSModule
         parent::ApplyChanges();
 
         $this->MaintainReferences();
+
+        $this->MaintainTimer('ParentCheck', 0);
+        $this->SetBuffer('ParentErrorCount', '');
 
         foreach ($this->GetMessageList() as $senderID => $messages) {
             foreach ($messages as $message) {
@@ -275,7 +379,7 @@ class MieleAtHomeSplitter extends IPSModule
                 $this->MaintainStatus(self::$IS_NOSYMCONCONNECT);
                 return;
             }
-            $refresh_token = $this->ReadAttributeString('ApiRefreshToken');
+            $refresh_token = $this->GetRefreshToken();
             if ($refresh_token == '') {
                 $this->MaintainStatus(self::$IS_NOLOGIN);
                 return;
@@ -296,8 +400,7 @@ class MieleAtHomeSplitter extends IPSModule
 
         $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
         if ($jtoken != false) {
-            $access_token = isset($jtoken['access_token']) ? $jtoken['access_token'] : '';
-            $expiration = isset($jtoken['expiration']) ? $jtoken['expiration'] : 0;
+            $expiration = $jtoken['expiration'] ?? 0;
             if ($expiration) {
                 $sec = $expiration - time() - (60 * 15);
                 if ($sec > (24 * 60 * 60)) {
@@ -314,7 +417,7 @@ class MieleAtHomeSplitter extends IPSModule
     {
         $jtoken = @json_decode($this->ReadAttributeString('ApiRefreshToken'), true);
         if ($jtoken != false) {
-            $refresh_token = isset($jtoken['refresh_token']) ? $jtoken['refresh_token'] : '';
+            $refresh_token = $jtoken['refresh_token'] ?? '';
             if ($refresh_token != '') {
                 $this->SendDebug(__FUNCTION__, 'use old refresh_token', 0);
             }
@@ -335,16 +438,25 @@ class MieleAtHomeSplitter extends IPSModule
         if ($refresh_token == '') {
             $this->SendDebug(__FUNCTION__, 'clear refresh_token', 0);
         } else {
-            $this->SendDebug(__FUNCTION__, 'set new refresh_token=' . $refresh_token, 0);
+            $this->SendDebug(__FUNCTION__, $this->MaskSecrets('set new refresh_token=' . $refresh_token, [$refresh_token]), 0);
         }
+    }
+
+    private function GetAccessTokenExpiration()
+    {
+        $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
+        if ($jtoken != false) {
+            return (int) ($jtoken['expiration'] ?? 0);
+        }
+        return 0;
     }
 
     private function GetAccessToken()
     {
         $jtoken = @json_decode($this->ReadAttributeString('ApiAccessToken'), true);
         if ($jtoken != false) {
-            $access_token = isset($jtoken['access_token']) ? $jtoken['access_token'] : '';
-            $expiration = isset($jtoken['expiration']) ? $jtoken['expiration'] : 0;
+            $access_token = $jtoken['access_token'] ?? '';
+            $expiration = $jtoken['expiration'] ?? 0;
             if ($expiration < time()) {
                 $this->SendDebug(__FUNCTION__, 'access_token expired', 0);
                 $access_token = '';
@@ -376,7 +488,7 @@ class MieleAtHomeSplitter extends IPSModule
         if ($access_token == '') {
             $this->SendDebug(__FUNCTION__, 'clear access_token', 0);
         } else {
-            $this->SendDebug(__FUNCTION__, 'set new access_token=' . $access_token . ', valid until ' . date('d.m.y H:i:s', $expiration), 0);
+            $this->SendDebug(__FUNCTION__, $this->MaskSecrets('set new access_token=' . $access_token, [$access_token]) . ', valid until ' . date('d.m.y H:i:s', $expiration), 0);
         }
         $this->UpdateConfigurationForParent();
         if ($expiration) {
@@ -393,8 +505,8 @@ class MieleAtHomeSplitter extends IPSModule
 
     protected function ProcessOAuthData()
     {
-        if (!isset($_GET['code'])) {
-            $this->SendDebug(__FUNCTION__, '"code" missing, _GET=' . print_r($_GET, true), 0);
+        if (isset($_GET['code']) == false) {
+            $this->SendDebug(__FUNCTION__, '"code" missing, _GET=' . $this->MaskSecrets($_GET), 0);
             $this->SendDebug(__FUNCTION__, 'clear refresh- & access-token', 0);
             $this->SetRefreshToken('');
             $this->SetAccessToken('');
@@ -403,14 +515,15 @@ class MieleAtHomeSplitter extends IPSModule
         }
 
         $code = $_GET['code'];
-        $this->SendDebug(__FUNCTION__, 'code=' . $code, 0);
+        $this->SendDebug(__FUNCTION__, $this->MaskSecrets('code=' . $code, [$code], ['code']), 0);
 
         $jdata = $this->Call4ApiToken(['code' => $code]);
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata), 0);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'got no token, clear refresh- & access-token', 0);
             $this->SetRefreshToken('');
             $this->SetAccessToken('');
+            $this->MaintainStatus(self::$IS_NOLOGIN);
             return false;
         }
 
@@ -419,6 +532,7 @@ class MieleAtHomeSplitter extends IPSModule
         $this->SetAccessToken($access_token, $expiration);
         $refresh_token = $jdata['refresh_token'];
         $this->SetRefreshToken($refresh_token);
+        $this->AddModuleActivity('login via IP-Symcon Connect');
 
         if ($this->GetStatus() == self::$IS_NOLOGIN) {
             $this->MaintainStatus(IS_ACTIVE);
@@ -433,7 +547,7 @@ class MieleAtHomeSplitter extends IPSModule
 
         $url = 'https://oauth.ipmagic.de/access_token/' . $this->oauthIdentifer;
         $this->SendDebug(__FUNCTION__, 'url=' . $url, 0);
-        $this->SendDebug(__FUNCTION__, '    content=' . print_r($content, true), 0);
+        $this->SendDebug(__FUNCTION__, '    content=' . $this->MaskSecrets($content, [], ['code']), 0);
 
         $headerfields = [
             'Content-Type' => 'application/x-www-form-urlencoded',
@@ -488,7 +602,7 @@ class MieleAtHomeSplitter extends IPSModule
 
             $this->SendDebug(__FUNCTION__, ' => head=' . $head, 0);
             if ($body == '' || ctype_print($body)) {
-                $this->SendDebug(__FUNCTION__, ' => body=' . $body, 0);
+                $this->SendDebug(__FUNCTION__, ' => body=' . $this->MaskSecrets($body), 0);
             } else {
                 $this->SendDebug(__FUNCTION__, ' => body potentially contains binary data, size=' . strlen($body), 0);
             }
@@ -513,12 +627,12 @@ class MieleAtHomeSplitter extends IPSModule
                 $statuscode = self::$IS_NODATA;
                 $err = 'no data';
             } else {
-                $jbody = json_decode($body, true);
-                if ($jbody == '') {
+                $jbody = @json_decode($body, true);
+                if ($jbody == false) {
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
-                    if (!isset($jbody['token_type']) || $jbody['token_type'] != 'Bearer') {
+                    if (($jbody['token_type'] ?? '') != 'Bearer' || isset($jbody['access_token']) == false) {
                         $statuscode = self::$IS_INVALIDDATA;
                         $err = 'malformed response';
                     }
@@ -565,14 +679,19 @@ class MieleAtHomeSplitter extends IPSModule
         if ($statuscode == 0 && $cdata == '') {
             $statuscode = self::$IS_INVALIDDATA;
         }
-        $this->SendDebug(__FUNCTION__, 'token: statuscode=' . $statuscode . ', cdata=' . print_r($cdata, true) . ', msg=' . $msg, 0);
+        $this->SendDebug(__FUNCTION__, 'token: statuscode=' . $statuscode . ', cdata=' . $this->MaskSecrets($cdata) . ', msg=' . $msg, 0);
         if ($statuscode != 0) {
             $this->MaintainStatus($statuscode);
             return false;
         }
 
-        $jdata = json_decode($cdata, true);
-        $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
+        $jdata = @json_decode($cdata, true);
+        if ($jdata == false || isset($jdata['access_token']) == false) {
+            $this->SendDebug(__FUNCTION__, 'malformed response', 0);
+            $this->MaintainStatus(self::$IS_INVALIDDATA);
+            return false;
+        }
+        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata), 0);
 
         return $jdata;
     }
@@ -598,7 +717,9 @@ class MieleAtHomeSplitter extends IPSModule
                 $refresh_token = $this->GetRefreshToken();
                 if ($refresh_token == '') {
                     $this->SendDebug(__FUNCTION__, 'has no refresh_token, clear access-token', 0);
+                    $this->AddModuleActivity('no refresh_token, login required');
                     $this->SetAccessToken('');
+                    $this->MaintainTimer('RenewTimer', 0);
                     $this->MaintainStatus(self::$IS_NOLOGIN);
                     IPS_SemaphoreLeave($this->SemaphoreID);
                     return false;
@@ -614,14 +735,19 @@ class MieleAtHomeSplitter extends IPSModule
         }
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'got no access_token, clear access-token', 0);
+            $this->AddModuleActivity('renewal of access_token failed, retry in 5m');
             $this->SetAccessToken('');
+            // erneuter Versuch in 5 Minuten (sonst bliebe der RenewTimer auf seinem alten Intervall, ggfs. 100ms)
+            $module_disable = $this->ReadPropertyBoolean('module_disable');
+            $this->MaintainTimer('RenewTimer', $module_disable ? 0 : 5 * 60 * 1000);
             IPS_SemaphoreLeave($this->SemaphoreID);
             return false;
         }
 
-        $this->SendDebug(__FUNCTION__, 'token jdata=' . print_r($jdata, true), 0);
+        $this->SendDebug(__FUNCTION__, 'token jdata=' . $this->MaskSecrets($jdata), 0);
         $access_token = $jdata['access_token'];
-        $expiration = time() + $jdata['expires_in'];
+        $expiration = time() + (int) ($jdata['expires_in'] ?? 0);
+        $this->AddModuleActivity('access_token renewed, valid until ' . date('d.m.y H:i:s', $expiration));
         $this->SetAccessToken($access_token, $expiration);
         if (isset($jdata['refresh_token'])) {
             $refresh_token = $jdata['refresh_token'];
@@ -780,7 +906,7 @@ class MieleAtHomeSplitter extends IPSModule
                         ],
                         [
                             'name'    => 'client_secret',
-                            'type'    => 'ValidationTextBox',
+                            'type'    => 'PasswordTextBox',
                             'caption' => 'Client-Secret'
                         ],
                     ],
@@ -891,8 +1017,10 @@ class MieleAtHomeSplitter extends IPSModule
             'items'     => $items,
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
+
+        $formActions[] = $this->GetModuleActivityFormAction();
 
         return $formActions;
     }
@@ -909,6 +1037,9 @@ class MieleAtHomeSplitter extends IPSModule
                 break;
             case 'RenewToken':
                 $this->RenewToken();
+                break;
+            case 'ParentCheck':
+                $this->ParentCheck();
                 break;
             default:
                 $r = false;
@@ -964,8 +1095,8 @@ class MieleAtHomeSplitter extends IPSModule
             }
         } else {
             $txt = $this->Translate('valid account-data') . PHP_EOL;
-            $devices = json_decode($cdata, true);
-            $n_devices = count($devices);
+            $devices = @json_decode((string) $cdata, true);
+            $n_devices = is_array($devices) ? count($devices) : 0;
             $txt .= $n_devices . ' ' . $this->Translate('registered devices found');
         }
         $this->PopupMessage($txt);
@@ -1007,9 +1138,9 @@ class MieleAtHomeSplitter extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
-        if (isset($jdata['Event']) && in_array($jdata['Event'], ['devices', 'actions'])) {
+        if (isset($jdata['Event'], $jdata['Data']) && in_array($jdata['Event'], ['devices', 'actions'])) {
             $ndata = [
                 'DataID' => '{40C8346D-9284-1D83-67C7-F9B46EF28C05}',
                 'Event'  => $jdata['Event'],
@@ -1027,12 +1158,15 @@ class MieleAtHomeSplitter extends IPSModule
             return false;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
+        if ($jdata == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
+            return '';
+        }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
 
-        $callerID = $jdata['CallerID'];
-        $this->SendDebug(__FUNCTION__, 'caller=' . $callerID . '(' . IPS_GetName($callerID) . ')', 0);
-        $_IPS['CallerID'] = $callerID;
+        $callerID = (int) ($jdata['CallerID'] ?? 0);
+        $this->SendDebug(__FUNCTION__, 'caller=' . $callerID . '(' . (IPS_ObjectExists($callerID) ? IPS_GetName($callerID) : '-') . ')', 0);
 
         $ret = '';
 
@@ -1071,14 +1205,14 @@ class MieleAtHomeSplitter extends IPSModule
                     $ident = $jdata['Ident'];
                     $action = $jdata['Action'];
                     $msg = '';
-                    $r = $this->do_ActionCall('/v1/devices/' . $ident . '/actions', $action, $ret, $msg);
+                    $r = $this->do_PutCall('/v1/devices/' . $ident . '/actions', $action, $ret, $msg);
                     $ret = json_encode(['Status' => $r, 'Message'=> $msg]);
                     break;
                 case 'Program':
                     $ident = $jdata['Ident'];
                     $program = $jdata['Program'];
                     $msg = '';
-                    $r = $this->do_ProgramCall('/v1/devices/' . $ident . '/programs', $program, $ret, $msg);
+                    $r = $this->do_PutCall('/v1/devices/' . $ident . '/programs', $program, $ret, $msg);
                     $ret = json_encode(['Status' => $r, 'Message'=> $msg]);
                     break;
                 default:
@@ -1130,47 +1264,7 @@ class MieleAtHomeSplitter extends IPSModule
         return $statuscode ? false : true;
     }
 
-    private function do_ActionCall($func, $opts, &$data, &$msg)
-    {
-        $access_token = $this->GetApiAccessToken();
-        if ($access_token == false) {
-            return false;
-        }
-
-        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->GetSemaphoreTM()) == false) {
-            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
-            return;
-        }
-
-        $language = $this->ReadPropertyString('language');
-
-        $params = [
-            'language' => $language,
-        ];
-
-        $header = [
-            'Accept: */*',
-            'Content-Type: application/json',
-            'Authorization: Bearer ' . $access_token,
-        ];
-
-        $postdata = $opts != '' ? json_encode($opts) : '';
-
-        $msg = '';
-        $statuscode = $this->do_HttpRequest($func, $params, $header, $postdata, 'PUT', $data, $msg);
-        $this->SendDebug(__FUNCTION__, 'statuscode=' . $statuscode . ', data=' . print_r($data, true), 0);
-        if ($statuscode != 0) {
-            $this->MaintainStatus($statuscode);
-            IPS_SemaphoreLeave($this->SemaphoreID);
-            return false;
-        }
-
-        $this->MaintainStatus(IS_ACTIVE);
-        IPS_SemaphoreLeave($this->SemaphoreID);
-        return $statuscode ? false : true;
-    }
-
-    private function do_ProgramCall($func, $opts, &$data, &$msg)
+    private function do_PutCall($func, $opts, &$data, &$msg)
     {
         $access_token = $this->GetApiAccessToken();
         if ($access_token == false) {
@@ -1219,13 +1313,13 @@ class MieleAtHomeSplitter extends IPSModule
         $url = $this->build_url('https://api.mcs3.miele.com' . $func, $params);
 
         $this->SendDebug(__FUNCTION__, 'http-' . $mode . ': url=' . $url, 0);
-        $this->SendDebug(__FUNCTION__, '    header=' . print_r($header, true), 0);
+        $this->SendDebug(__FUNCTION__, '    header=' . $this->MaskSecrets($header), 0);
 
         if ($postdata != '') {
             if (is_array($postdata)) {
                 $postdata = http_build_query($postdata);
             }
-            $this->SendDebug(__FUNCTION__, '    postdata=' . $postdata, 0);
+            $this->SendDebug(__FUNCTION__, '    postdata=' . $this->MaskSecrets($postdata), 0);
         }
 
         $curl_opts = [
@@ -1282,12 +1376,12 @@ class MieleAtHomeSplitter extends IPSModule
 
         $duration = round(microtime(true) - $time_start, 2);
         $this->SendDebug(__FUNCTION__, ' => errno=' . $cerrno . ', httpcode=' . $httpcode . ', duration=' . $duration . 's, attempts=' . $attempt, 0);
-        $this->SendDebug(__FUNCTION__, ' => cdata=' . $cdata, 0);
+        $this->SendDebug(__FUNCTION__, ' => cdata=' . $this->MaskSecrets($cdata), 0);
 
         if ($cdata != '') {
-            $jdata = json_decode($cdata, true);
-            if (isset($jdata['message'])) {
-                $msg = $jdata['message'];
+            $jdata = @json_decode($cdata, true);
+            if (is_array($jdata) && isset($jdata['message'])) {
+                $msg = (string) $jdata['message'];
             }
         }
 

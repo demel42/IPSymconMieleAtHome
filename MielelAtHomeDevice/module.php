@@ -339,7 +339,9 @@ class MieleAtHomeDevice extends IPSModule
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetUpdateInterval();
+            if ($this->GetStatus() == IS_ACTIVE) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -847,11 +849,15 @@ class MieleAtHomeDevice extends IPSModule
             return;
         }
 
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode($data, true);
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
-        $event = $this->GetArrayElem($jdata, 'Event', 0);
-        $data = $this->GetArrayElem($jdata, 'Data', 0);
-        $jdata = json_decode($data, true);
+        $event = $this->GetArrayElem($jdata, 'Event', '');
+        $data = $this->GetArrayElem($jdata, 'Data', '');
+        $jdata = @json_decode((string) $data, true);
+        if (is_array($jdata) == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid/empty data => skip', 0);
+            return;
+        }
         $fabNumber = $this->ReadPropertyString('fabNumber');
         if (isset($jdata[$fabNumber])) {
             $this->SendDebug(__FUNCTION__, 'event=' . $event . '=' . print_r($jdata[$fabNumber], true), 0);
@@ -1494,13 +1500,13 @@ class MieleAtHomeDevice extends IPSModule
         }
 
         if ($opts['enabled_operationmode']) {
-            $modes = isset($actions['modes']) ? $actions['modes'] : [];
+            $modes = $actions['modes'] ?? [];
             $this->SendDebug(__FUNCTION__, 'modes=' . print_r($modes, true), 0);
 
             $b = false;
             $v = self::$OPERATIONMODE_NORMAL;
 
-            $modes = isset($actions['modes']) ? $actions['modes'] : [];
+            $modes = $actions['modes'] ?? [];
             $this->SendDebug(__FUNCTION__, 'modes=' . print_r($modes, true), 0);
 
             if ($modes != []) {
@@ -1561,15 +1567,26 @@ class MieleAtHomeDevice extends IPSModule
         ];
         $data = $this->SendDataToParent(json_encode($SendData));
         $jdata = @json_decode((string) $data, true);
-        $this->DecodeDevice('Update', $jdata);
+        if (is_array($jdata)) {
+            $this->DecodeDevice('Update', $jdata);
+        } else {
+            $this->SendDebug(__FUNCTION__, 'got no device status', 0);
+        }
 
         if ($opts['enable_fillingLevels']) {
             $fillingLevels = $this->queryFillingLevels();
-            $this->DecodeFillingLevels('Update', $fillingLevels);
+            if (is_array($fillingLevels)) {
+                $this->DecodeFillingLevels('Update', $fillingLevels);
+            }
         }
 
+        // bei fehlgeschlagener Abfrage die zuletzt bekannten Aktionen behalten
         $actions = $this->queryEnabledActions();
-        $this->DecodeActions('Update', $actions);
+        if (is_array($actions)) {
+            $this->DecodeActions('Update', $actions);
+        } else {
+            $this->SendDebug(__FUNCTION__, 'got no actions, keep last known', 0);
+        }
 
         $programs = $this->queryPrograms();
         if ($programs !== false) {
@@ -1841,13 +1858,13 @@ class MieleAtHomeDevice extends IPSModule
         $opts = $this->getDeviceOptions($deviceId);
 
         $actions = $this->getEnabledActions();
-        $processAction = isset($actions['processAction']) ? $actions['processAction'] : [];
-        $light = isset($actions['light']) ? $actions['light'] : [];
-        $startTime = isset($actions['startTime']) ? $actions['startTime'] : [];
-        $targetTemperature = isset($actions['targetTemperature']) ? $actions['targetTemperature'] : [];
-        $powerOff = isset($actions['powerOff']) ? $actions['powerOff'] : false;
-        $powerOn = isset($actions['powerOn']) ? $actions['powerOn'] : false;
-        $modes = isset($actions['modes']) ? $actions['modes'] : [];
+        $processAction = $actions['processAction'] ?? [];
+        $light = $actions['light'] ?? [];
+        $startTime = $actions['startTime'] ?? [];
+        $targetTemperature = $actions['targetTemperature'] ?? [];
+        $powerOff = $actions['powerOff'] ?? false;
+        $powerOn = $actions['powerOn'] ?? false;
+        $modes = $actions['modes'] ?? [];
 
         switch ($func) {
             case 'Start':
@@ -1948,7 +1965,7 @@ class MieleAtHomeDevice extends IPSModule
         }
 
         $this->SendDebug(__FUNCTION__, 'action "' . $func . '" is ' . ($enabled ? 'enabled' : 'disabled'), 0);
-        if ($verbose && !$enabled) {
+        if ($verbose && $enabled == false) {
             $this->LogMessage(__FUNCTION__ . ': action "' . $func . '" is not enabled for ' . IPS_GetName($this->InstanceID), KL_WARNING);
         }
         return $enabled;
@@ -1983,10 +2000,13 @@ class MieleAtHomeDevice extends IPSModule
         $data = $this->SendDataToParent(json_encode($SendData));
 
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode((string) $data, true);
+        if (is_array($jdata) == false) {
+            return false;
+        }
 
-        $st = $jdata['Status'];
-        if (isset($jdata['Message']) && $jdata['Message'] != '') {
+        $st = (bool) ($jdata['Status'] ?? false);
+        if (($jdata['Message'] ?? '') != '') {
             $st = false;
         }
         return $st;
@@ -1994,7 +2014,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function Start()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2007,7 +2027,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function Stop()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2020,7 +2040,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function Pause()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2033,7 +2053,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function StartSuperfreezing()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2046,7 +2066,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function StopSuperfreezing()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2059,7 +2079,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function StartSupercooling()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2072,7 +2092,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function StopSupercooling()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2085,7 +2105,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function LightEnable()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2098,7 +2118,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function LightDisable()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2111,7 +2131,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function PowerOn()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2124,7 +2144,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function PowerOff()
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2137,7 +2157,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function SetStarttime(int $hour, int $min)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2150,12 +2170,12 @@ class MieleAtHomeDevice extends IPSModule
 
     public function SetTargetTemperature(int $zone, int $temp)
     {
-        if (!$this->checkAction(__FUNCTION__ . '_' . $zone, true)) {
+        if ($this->checkAction(__FUNCTION__ . '_' . $zone, true) == false) {
             return false;
         }
 
         $actions = $this->getEnabledActions();
-        $targetTemperature = isset($actions['targetTemperature']) ? $actions['targetTemperature'] : [];
+        $targetTemperature = $actions['targetTemperature'] ?? [];
         foreach ($targetTemperature as $t) {
             if ($t['zone'] == $zone) {
                 $this->SendDebug(__FUNCTION__, 't=' . print_r($t, true), 0);
@@ -2185,7 +2205,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function SetOperationMode(int $mode)
     {
-        if (!$this->checkAction(__FUNCTION__ . '_' . $mode, true)) {
+        if ($this->checkAction(__FUNCTION__ . '_' . $mode, true) == false) {
             return false;
         }
 
@@ -2465,7 +2485,7 @@ class MieleAtHomeDevice extends IPSModule
 
     public function StartProgram(int $programId)
     {
-        if (!$this->checkAction(__FUNCTION__, true)) {
+        if ($this->checkAction(__FUNCTION__, true) == false) {
             return false;
         }
 
@@ -2512,10 +2532,13 @@ class MieleAtHomeDevice extends IPSModule
         $data = $this->SendDataToParent(json_encode($SendData));
 
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
-        $jdata = json_decode($data, true);
+        $jdata = @json_decode((string) $data, true);
+        if (is_array($jdata) == false) {
+            return false;
+        }
 
-        $st = $jdata['Status'];
-        if (isset($jdata['Message']) && $jdata['Message'] != '') {
+        $st = (bool) ($jdata['Status'] ?? false);
+        if (($jdata['Message'] ?? '') != '') {
             $st = false;
         }
         return $st;

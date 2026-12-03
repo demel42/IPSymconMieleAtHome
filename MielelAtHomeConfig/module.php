@@ -103,7 +103,7 @@ class MieleAtHomeConfig extends IPSModule
                 'Function' => 'GetDevices'
             ];
             $data = $this->SendDataToParent(json_encode($SendData));
-            $devices = @json_decode($data, true);
+            $devices = @json_decode((string) $data, true);
             $this->SendDebug(__FUNCTION__, 'devices=' . print_r($devices, true), 0);
             if (is_array($devices)) {
                 $dataCache['data']['devices'] = $devices;
@@ -118,10 +118,10 @@ class MieleAtHomeConfig extends IPSModule
             foreach ($devices as $fabNumber => $device) {
                 $this->SendDebug(__FUNCTION__, 'fabNumber=' . $fabNumber . ', device=' . print_r($device, true), 0);
 
-                $deviceId = $device['ident']['type']['value_raw'];
-                $deviceType = $device['ident']['type']['value_localized'];
-                $techType = $device['ident']['deviceIdentLabel']['techType'];
-                $deviceName = $device['ident']['deviceName'];
+                $deviceId = $this->GetArrayElem($device, 'ident.type.value_raw', 0);
+                $deviceType = $this->GetArrayElem($device, 'ident.type.value_localized', '');
+                $techType = $this->GetArrayElem($device, 'ident.deviceIdentLabel.techType', '');
+                $deviceName = $this->GetArrayElem($device, 'ident.deviceName', '');
                 if ($deviceName == '') {
                     $deviceName = $deviceType;
                 }
