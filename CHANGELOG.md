@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 2.14.1 @ 07.12.2026 11:20
+  - Fix: keine Zugangsdaten mehr in Log-Meldungen und im Debug bei Fehlern der Miele-API
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 2.14 @ 03.12.2026 11:58
   - Fix: SSE-IO wurde auch ohne gültigen Token aktiviert (fehlerhafte Prüfung)
   - Fix: Status "nicht angemeldet" wurde bei fehlender Anmeldung über IP-Symcon Connect nicht gesetzt

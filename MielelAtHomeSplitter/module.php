@@ -1310,9 +1310,10 @@ class MieleAtHomeSplitter extends IPSModule
         $curl_exec_attempts = $this->ReadPropertyInteger('curl_exec_attempts');
         $curl_exec_delay = $this->ReadPropertyFloat('curl_exec_delay');
 
-        $url = $this->build_url('https://api.mcs3.miele.com' . $func, $params);
+        $base_url = 'https://api.mcs3.miele.com' . $func;
+        $url = $this->build_url($base_url, $params);
 
-        $this->SendDebug(__FUNCTION__, 'http-' . $mode . ': url=' . $url, 0);
+        $this->SendDebug(__FUNCTION__, 'http-' . $mode . ': url=' . $this->MaskSecrets($url), 0);
         $this->SendDebug(__FUNCTION__, '    header=' . $this->MaskSecrets($header), 0);
 
         if ($postdata != '') {
@@ -1422,7 +1423,8 @@ class MieleAtHomeSplitter extends IPSModule
         }
 
         if ($statuscode) {
-            $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
+            // im Log ohne Query (enthält beim Token-Abruf Client-Secret und Passwort)
+            $this->LogMessage('url=' . $base_url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, ' => statuscode=' . $statuscode . ', err=' . $err . ', msg=' . $msg, 0);
         }
 
