@@ -135,114 +135,408 @@ trait MieleAtHomeLocalLib
     public static $OPERATIONMODE_PARTY = 2;
     public static $OPERATIONMODE_HOLIDAY = 3;
 
+    // Definition der eigenen (statischen) Variablenprofile; false, wenn unbekannt
+    private function ModuleVarProfile(string $ident)
+    {
+        switch ($ident) {
+            case 'MieleAtHome.YesNo':
+                $associations = [
+                    ['Wert' => false, 'Name' => $this->Translate('No'), 'Farbe' => -1],
+                    ['Wert' => true, 'Name' => $this->Translate('Yes'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_BOOLEAN,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Duration':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' min',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Hourglass',
+                    'associations' => [],
+                ];
+                break;
+            case 'MieleAtHome.Temperature':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' °C',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Temperature',
+                    'associations' => [],
+                ];
+                break;
+            case 'MieleAtHome.SpinningSpeed':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' U/min',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => [],
+                ];
+                break;
+            case 'MieleAtHome.BatteryLevel':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => [],
+                ];
+                break;
+            case 'MieleAtHome.WorkProgress':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '%d %%', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 100,
+                    'stepSize'     => 1,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Status':
+                $associations = [
+                    ['Wert' => self::$STATE_UNKNOWN, 'Name' => $this->Translate('Unknown'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_RESERVED, 'Name' => $this->Translate('Reserved'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_OFF, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_ON, 'Name' => $this->Translate('On'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_PROGRAMMED, 'Name' => $this->Translate('Programmed'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_WAITING_TO_START, 'Name' => $this->Translate('Waiting to start'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_RUNNING, 'Name' => $this->Translate('Running'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_PAUSE, 'Name' => $this->Translate('Pause'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_END_PROGRAMMED, 'Name' => $this->Translate('End programmed'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_FAILURE, 'Name' => $this->Translate('Failure'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_PROGRAM_INTERRUPTED, 'Name' => $this->Translate('Program interrupted'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_IDLE, 'Name' => $this->Translate('Idle'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_RINSE_HOLD, 'Name' => $this->Translate('Rinse hold'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_SERVICE, 'Name' => $this->Translate('Service'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_SUPERFREEZING, 'Name' => $this->Translate('Superfreezing'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_SUPERCOOLING, 'Name' => $this->Translate('Supercooling'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_SUPERHEATING, 'Name' => $this->Translate('Superheating'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_NOT_CONNECTED, 'Name' => $this->Translate('Not connected'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_SUPERCOOLING_SUPERFREEZING, 'Name' => $this->Translate('Superfreezing/cooling'), 'Farbe' => -1],
+                    ['Wert' => self::$STATE_CLEANING_PROGRAM, 'Name' => $this->Translate('Cleaning program'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Door':
+                $associations = [
+                    ['Wert' => false, 'Name' => $this->Translate('Closed'), 'Farbe' => -1],
+                    ['Wert' => true, 'Name' => $this->Translate('Opened'), 'Farbe' => 0xEE0000],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_BOOLEAN,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Door',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Light':
+                $associations = [
+                    ['Wert' => self::$LIGHT_ENABLE, 'Name' => $this->Translate('On'), 'Farbe' => -1],
+                    ['Wert' => self::$LIGHT_DISABLE, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Light',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.PowerSupply':
+                $associations = [
+                    ['Wert' => self::$POWER_ON, 'Name' => $this->Translate('switch on'), 'Farbe' => -1],
+                    ['Wert' => self::$POWER_OFF, 'Name' => $this->Translate('switch off'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Power',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Action':
+                $associations = [
+                    ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
+                    ['Wert' => self::$ACTION_PAUSE, 'Name' => $this->Translate('pause'), 'Farbe' => -1],
+                    ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Superfreezing':
+                $associations = [
+                    ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
+                    ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Supercooling':
+                $associations = [
+                    ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
+                    ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.OperationMode':
+                $associations = [
+                    ['Wert' => self::$OPERATIONMODE_NORMAL, 'Name' => $this->Translate('Normal operation mode'), 'Farbe' => -1],
+                    ['Wert' => self::$OPERATIONMODE_SABBATH, 'Name' => $this->Translate('Sabbath mode'), 'Farbe' => -1],
+                    ['Wert' => self::$OPERATIONMODE_PARTY, 'Name' => $this->Translate('Party mode'), 'Farbe' => -1],
+                    ['Wert' => self::$OPERATIONMODE_HOLIDAY, 'Name' => $this->Translate('Holiday mode'), 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.PlateStep':
+                $associations = [
+                    ['Wert' => 0, 'Name' => $this->Translate('off'), 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '%d', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Energy':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
+                    ['Wert' => 0.1, 'Name' => '%.1f kWh', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            case 'MieleAtHome.Water':
+                $associations = [
+                    ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
+                    ['Wert' => 1, 'Name' => '%.0f l', 'Farbe' => -1],
+                ];
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => '',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => '',
+                    'associations' => $associations,
+                ];
+                break;
+            default:
+                $def = false;
+                break;
+        }
+        return $def;
+    }
+
+    // Namen der eigenen (statischen) Variablenprofile
+    private function ModuleVarProfileNames()
+    {
+        return [
+            'MieleAtHome.YesNo',
+            'MieleAtHome.Duration',
+            'MieleAtHome.Temperature',
+            'MieleAtHome.SpinningSpeed',
+            'MieleAtHome.BatteryLevel',
+            'MieleAtHome.WorkProgress',
+            'MieleAtHome.Status',
+            'MieleAtHome.Door',
+            'MieleAtHome.Light',
+            'MieleAtHome.PowerSupply',
+            'MieleAtHome.Action',
+            'MieleAtHome.Superfreezing',
+            'MieleAtHome.Supercooling',
+            'MieleAtHome.OperationMode',
+            'MieleAtHome.PlateStep',
+            'MieleAtHome.Energy',
+            'MieleAtHome.Water',
+        ];
+    }
+
     private function InstallVarProfiles(bool $reInstall = false)
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
         }
 
-        $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('No'), 'Farbe' => -1],
-            ['Wert' => true, 'Name' => $this->Translate('Yes'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.YesNo', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 0, '', $associations, $reInstall);
+        $idents = $this->ModuleVarProfileNames();
+        foreach ($idents as $ident) {
+            $def = $this->ModuleVarProfile($ident);
+            $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);
+        }
+    }
 
-        $this->CreateVarProfile('MieleAtHome.Duration', VARIABLETYPE_INTEGER, ' min', 0, 0, 0, 0, 'Hourglass', [], $reInstall);
-        $this->CreateVarProfile('MieleAtHome.Temperature', VARIABLETYPE_INTEGER, ' °C', 0, 0, 0, 0, 'Temperature', [], $reInstall);
-        $this->CreateVarProfile('MieleAtHome.SpinningSpeed', VARIABLETYPE_INTEGER, ' U/min', 0, 0, 0, 0, '', [], $reInstall);
-        $this->CreateVarProfile('MieleAtHome.BatteryLevel', VARIABLETYPE_INTEGER, ' %', 0, 0, 0, 0, '', [], $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '%d %%', 'Farbe' => -1],
+    // Namen der Variablenprofile je Instanz (nur Device)
+    private function InstanceVarProfileNames()
+    {
+        return [
+            $this->VarProf_Programs,
         ];
-        $this->CreateVarProfile('MieleAtHome.WorkProgress', VARIABLETYPE_INTEGER, '', 0, 100, 1, 0, '', $associations, $reInstall);
+    }
 
-        $associations = [
-            ['Wert' => self::$STATE_UNKNOWN, 'Name' => $this->Translate('Unknown'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_RESERVED, 'Name' => $this->Translate('Reserved'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_OFF, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_ON, 'Name' => $this->Translate('On'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_PROGRAMMED, 'Name' => $this->Translate('Programmed'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_WAITING_TO_START, 'Name' => $this->Translate('Waiting to start'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_RUNNING, 'Name' => $this->Translate('Running'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_PAUSE, 'Name' => $this->Translate('Pause'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_END_PROGRAMMED, 'Name' => $this->Translate('End programmed'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_FAILURE, 'Name' => $this->Translate('Failure'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_PROGRAM_INTERRUPTED, 'Name' => $this->Translate('Program interrupted'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_IDLE, 'Name' => $this->Translate('Idle'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_RINSE_HOLD, 'Name' => $this->Translate('Rinse hold'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_SERVICE, 'Name' => $this->Translate('Service'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_SUPERFREEZING, 'Name' => $this->Translate('Superfreezing'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_SUPERCOOLING, 'Name' => $this->Translate('Supercooling'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_SUPERHEATING, 'Name' => $this->Translate('Superheating'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_NOT_CONNECTED, 'Name' => $this->Translate('Not connected'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_SUPERCOOLING_SUPERFREEZING, 'Name' => $this->Translate('Superfreezing/cooling'), 'Farbe' => -1],
-            ['Wert' => self::$STATE_CLEANING_PROGRAM, 'Name' => $this->Translate('Cleaning program'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Status', VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', $associations, $reInstall);
+    // Variablenprofile je Instanz (Auswahl der Programme); nur ohne Darstellungen
+    private function InstallInstanceVarProfiles()
+    {
+        $this->CreateVarProfile($this->VarProf_Programs, VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', [['Wert' => 0, 'Name' => '-']], false);
+    }
 
+    // Auswahl der Programme aus den gespeicherten Programmen des Geräts: [['Value' => …, 'Name' => …], …]
+    private function ProgramAssociations()
+    {
         $associations = [
-            ['Wert' => false, 'Name' => $this->Translate('Closed'), 'Farbe' => -1],
-            ['Wert' => true, 'Name' => $this->Translate('Opened'), 'Farbe' => 0xEE0000],
+            [
+                'Value' => 0,
+                'Name'  => '-'
+            ],
         ];
-        $this->CreateVarProfile('MieleAtHome.Door', VARIABLETYPE_BOOLEAN, '', 0, 0, 0, 1, 'Door', $associations, $reInstall);
+        $programs = (array) @json_decode($this->ReadAttributeString('programs'), true);
+        foreach ($programs as $program) {
+            $programId = $program['programId'] ?? 0;
+            if ($programId == 0) {
+                continue;
+            }
+            $associations[] = [
+                'Value' => $programId,
+                'Name'  => $program['program'] ?? '',
+            ];
+        }
+        return $associations;
+    }
 
-        $associations = [
-            ['Wert' => self::$LIGHT_ENABLE, 'Name' => $this->Translate('On'), 'Farbe' => -1],
-            ['Wert' => self::$LIGHT_DISABLE, 'Name' => $this->Translate('Off'), 'Farbe' => -1],
+    // modulspezifische Darstellung; null = keine eigene Regel
+    // Profile von Variablen, deren Aktion je nach Gerätezustand verfügbar ist (Wert 0 = undefiniert)
+    private function UndefActionProfiles()
+    {
+        return [
+            'MieleAtHome.Action',
+            'MieleAtHome.Superfreezing',
+            'MieleAtHome.Supercooling',
+            'MieleAtHome.Light',
+            'MieleAtHome.PowerSupply',
         ];
-        $this->CreateVarProfile('MieleAtHome.Light', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, 'Light', $associations, $reInstall);
+    }
 
-        $associations = [
-            ['Wert' => self::$POWER_ON, 'Name' => $this->Translate('switch on'), 'Farbe' => -1],
-            ['Wert' => self::$POWER_OFF, 'Name' => $this->Translate('switch off'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.PowerSupply', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, 'Power', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
-            ['Wert' => self::$ACTION_PAUSE, 'Name' => $this->Translate('pause'), 'Farbe' => -1],
-            ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Action', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
-            ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Superfreezing', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$ACTION_START, 'Name' => $this->Translate('start'), 'Farbe' => -1],
-            ['Wert' => self::$ACTION_STOP, 'Name' => $this->Translate('stop'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Supercooling', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => self::$OPERATIONMODE_NORMAL, 'Name' => $this->Translate('Normal operation mode'), 'Farbe' => -1],
-            ['Wert' => self::$OPERATIONMODE_SABBATH, 'Name' => $this->Translate('Sabbath mode'), 'Farbe' => -1],
-            ['Wert' => self::$OPERATIONMODE_PARTY, 'Name' => $this->Translate('Party mode'), 'Farbe' => -1],
-            ['Wert' => self::$OPERATIONMODE_HOLIDAY, 'Name' => $this->Translate('Holiday mode'), 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.OperationMode', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => $this->Translate('off'), 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '%d', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.PlateStep', VARIABLETYPE_INTEGER, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
-            ['Wert' => 0.1, 'Name' => '%.1f kWh', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Energy', VARIABLETYPE_FLOAT, '', 0, 0, 0, 1, '', $associations, $reInstall);
-
-        $associations = [
-            ['Wert' => 0, 'Name' => '-', 'Farbe' => -1],
-            ['Wert' => 1, 'Name' => '%.0f l', 'Farbe' => -1],
-        ];
-        $this->CreateVarProfile('MieleAtHome.Water', VARIABLETYPE_FLOAT, '', 0, 0, 0, 1, '', $associations, $reInstall);
+    private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
+    {
+        if ($profile == $this->VarProf_Programs) {
+            // Auswahl je Instanz, Programme aus den Daten des Geräts (nicht aus dem Profil der Instanz)
+            $def = [
+                'varType'      => VARIABLETYPE_INTEGER,
+                'associations' => [],
+            ];
+            foreach ($this->ProgramAssociations() as $a) {
+                $def['associations'][] = ['Wert' => $a['Value'], 'Name' => $a['Name'], 'Farbe' => -1];
+            }
+        } elseif ($profile == 'MieleAtHome.Temperature' && $withAction) {
+            // Solltemperatur (Kühl-/Gefrierschrank): Profil ohne Wertebereich, daher Werteingabe statt Schieberegler
+            return [
+                'PRESENTATION' => VARIABLE_PRESENTATION_VALUE_INPUT,
+                'SUFFIX'       => ' °C',
+            ];
+        } else {
+            $def = $this->ModuleVarProfile($profile);
+        }
+        if ($def == false) {
+            return null;
+        }
+        // 0 = undefiniert (Aktion gerade nicht möglich): ohne Aktion als '-' anzeigen statt der Zahl, mit Aktion keine Schaltfläche dafür
+        if ($withAction == false && in_array($profile, $this->UndefActionProfiles())) {
+            array_unshift($def['associations'], ['Wert' => 0, 'Name' => '-', 'Farbe' => -1]);
+        }
+        return $this->VarProfile2Presentation($def, $withAction);
     }
 }

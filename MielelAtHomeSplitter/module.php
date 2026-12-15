@@ -71,8 +71,6 @@ class MieleAtHomeSplitter extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->RegisterTimer('RenewTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "RenewToken", "");');
         $this->RegisterTimer('ParentCheck', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "ParentCheck", "");');
 

@@ -35,6 +35,7 @@ class MieleAtHomeDevice extends IPSModule
         parent::Create();
 
         $this->RegisterPropertyBoolean('module_disable', false);
+        $this->RegisterPresentationProperty();
 
         $this->RegisterPropertyBoolean('log_no_parent', true);
 
@@ -56,10 +57,7 @@ class MieleAtHomeDevice extends IPSModule
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
-
-        $this->InstallVarProfiles(false);
-
-        $this->CreateVarProfile($this->VarProf_Programs, VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', [['Wert' => 0, 'Name' => '-']], false);
+        $this->RegisterAttributeString('programs', json_encode([]));
 
         $this->ConnectParent('{996743FB-1712-47A3-9174-858A08A13523}');
 
@@ -468,6 +466,12 @@ class MieleAtHomeDevice extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile (auch die der Instanz) nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+            $this->InstallInstanceVarProfiles();
+        }
+
         $this->MaintainReferences();
 
         if ($this->CheckPrerequisites() != false) {
@@ -494,54 +498,54 @@ class MieleAtHomeDevice extends IPSModule
 
         $vpos = 1;
 
-        $this->MaintainVariable('State', $this->Translate('State'), VARIABLETYPE_INTEGER, 'MieleAtHome.Status', $vpos++, true);
-        $this->MaintainVariable('Info', $this->Translate('Information available'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.YesNo', $vpos++, true);
-        $this->MaintainVariable('Failure', $this->Translate('Failure detected'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.YesNo', $vpos++, true);
+        $this->CommonMaintainVariable('State', $this->Translate('State'), VARIABLETYPE_INTEGER, 'MieleAtHome.Status', $vpos++, true);
+        $this->CommonMaintainVariable('Info', $this->Translate('Information available'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.YesNo', $vpos++, true);
+        $this->CommonMaintainVariable('Failure', $this->Translate('Failure detected'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.YesNo', $vpos++, true);
 
-        $this->MaintainVariable('PowerSupply', $this->Translate('Power supply'), VARIABLETYPE_INTEGER, 'MieleAtHome.PowerSupply', $vpos++, $opts['enabled_powersupply']);
+        $this->CommonMaintainVariable('PowerSupply', $this->Translate('Power supply'), VARIABLETYPE_INTEGER, 'MieleAtHome.PowerSupply', $vpos++, $opts['enabled_powersupply'], true);
 
-        $this->MaintainVariable('Action', $this->Translate('Action'), VARIABLETYPE_INTEGER, 'MieleAtHome.Action', $vpos++, $opts['enabled_action']);
-        $this->MaintainVariable('Superfreezing', $this->Translate('Superfreezing'), VARIABLETYPE_INTEGER, 'MieleAtHome.Superfreezing', $vpos++, $opts['enabled_superfreezing']);
-        $this->MaintainVariable('Supercooling', $this->Translate('Supercooling'), VARIABLETYPE_INTEGER, 'MieleAtHome.Supercooling', $vpos++, $opts['enabled_supercooling']);
+        $this->CommonMaintainVariable('Action', $this->Translate('Action'), VARIABLETYPE_INTEGER, 'MieleAtHome.Action', $vpos++, $opts['enabled_action'], true);
+        $this->CommonMaintainVariable('Superfreezing', $this->Translate('Superfreezing'), VARIABLETYPE_INTEGER, 'MieleAtHome.Superfreezing', $vpos++, $opts['enabled_superfreezing'], true);
+        $this->CommonMaintainVariable('Supercooling', $this->Translate('Supercooling'), VARIABLETYPE_INTEGER, 'MieleAtHome.Supercooling', $vpos++, $opts['enabled_supercooling'], true);
 
         $this->MaintainVariable('ProgramName', $this->Translate('Program name'), VARIABLETYPE_STRING, '', $vpos++, $opts['program_name']);
         $this->MaintainVariable('ProgramType', $this->Translate('Program'), VARIABLETYPE_STRING, '', $vpos++, $opts['program_type']);
 
         $this->MaintainVariable('ProgramPhase', $this->Translate('Phase'), VARIABLETYPE_STRING, '', $vpos++, $opts['program_phase']);
 
-        $this->MaintainVariable('StartTime', $this->Translate('Start at'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $vpos++, $opts['times']);
-        $this->MaintainVariable('ElapsedTime', $this->Translate('Elapsed time'), VARIABLETYPE_INTEGER, 'MieleAtHome.Duration', $vpos++, $opts['times']);
-        $this->MaintainVariable('RemainingTime', $this->Translate('Remaining time'), VARIABLETYPE_INTEGER, 'MieleAtHome.Duration', $vpos++, $opts['times']);
-        $this->MaintainVariable('EndTime', $this->Translate('End at'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $vpos++, $opts['times']);
-        $this->MaintainVariable('WorkProgress', $this->Translate('Work progress'), VARIABLETYPE_INTEGER, 'MieleAtHome.WorkProgress', $vpos++, $opts['times']);
+        $this->CommonMaintainVariable('StartTime', $this->Translate('Start at'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $vpos++, $opts['times'], true);
+        $this->CommonMaintainVariable('ElapsedTime', $this->Translate('Elapsed time'), VARIABLETYPE_INTEGER, 'MieleAtHome.Duration', $vpos++, $opts['times']);
+        $this->CommonMaintainVariable('RemainingTime', $this->Translate('Remaining time'), VARIABLETYPE_INTEGER, 'MieleAtHome.Duration', $vpos++, $opts['times']);
+        $this->CommonMaintainVariable('EndTime', $this->Translate('End at'), VARIABLETYPE_INTEGER, '~UnixTimestampTime', $vpos++, $opts['times']);
+        $this->CommonMaintainVariable('WorkProgress', $this->Translate('Work progress'), VARIABLETYPE_INTEGER, 'MieleAtHome.WorkProgress', $vpos++, $opts['times']);
 
-        $this->MaintainVariable('Wash_TargetTemperature', $this->Translate('Temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['wash_temp']);
+        $this->CommonMaintainVariable('Wash_TargetTemperature', $this->Translate('Temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['wash_temp']);
 
-        $this->MaintainVariable('SpinningSpeed', $this->Translate('Spinning speed'), VARIABLETYPE_INTEGER, 'MieleAtHome.SpinningSpeed', $vpos++, $opts['spinning_speed']);
+        $this->CommonMaintainVariable('SpinningSpeed', $this->Translate('Spinning speed'), VARIABLETYPE_INTEGER, 'MieleAtHome.SpinningSpeed', $vpos++, $opts['spinning_speed']);
 
         $this->MaintainVariable('DryingStep', $this->Translate('Drying step'), VARIABLETYPE_STRING, '', $vpos++, $opts['drying_step']);
 
         $this->MaintainVariable('VentilationStep', $this->Translate('Ventilation step'), VARIABLETYPE_STRING, '', $vpos++, $opts['ventilation_step']);
 
-        $this->MaintainVariable('Fridge_TargetTemperature', $this->Translate('Fridge: target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['fridge_temp']);
-        $this->MaintainVariable('Fridge_Temperature', $this->Translate('Fridge: temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['fridge_temp']);
+        $this->CommonMaintainVariable('Fridge_TargetTemperature', $this->Translate('Fridge: target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['fridge_temp'], true);
+        $this->CommonMaintainVariable('Fridge_Temperature', $this->Translate('Fridge: temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['fridge_temp']);
 
-        $this->MaintainVariable('Freezer_TargetTemperature', $this->Translate('Freezer: target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['freezer_temp']);
-        $this->MaintainVariable('Freezer_Temperature', $this->Translate('Freezer: temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['freezer_temp']);
+        $this->CommonMaintainVariable('Freezer_TargetTemperature', $this->Translate('Freezer: target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['freezer_temp'], true);
+        $this->CommonMaintainVariable('Freezer_Temperature', $this->Translate('Freezer: temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['freezer_temp']);
 
-        $this->MaintainVariable('Door', $this->Translate('Door'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.Door', $vpos++, $opts['door']);
+        $this->CommonMaintainVariable('Door', $this->Translate('Door'), VARIABLETYPE_BOOLEAN, 'MieleAtHome.Door', $vpos++, $opts['door']);
 
-        $this->MaintainVariable('Light', $this->Translate('Light'), VARIABLETYPE_INTEGER, 'MieleAtHome.Light', $vpos++, $opts['enabled_light']);
+        $this->CommonMaintainVariable('Light', $this->Translate('Light'), VARIABLETYPE_INTEGER, 'MieleAtHome.Light', $vpos++, $opts['enabled_light'], true);
 
-        $this->MaintainVariable('Oven_TargetTemperature', $this->Translate('Target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['oven_temp']);
-        $this->MaintainVariable('Oven_Temperature', $this->Translate('Temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['oven_temp']);
+        $this->CommonMaintainVariable('Oven_TargetTemperature', $this->Translate('Target temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['oven_temp']);
+        $this->CommonMaintainVariable('Oven_Temperature', $this->Translate('Temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['oven_temp']);
 
-        $this->MaintainVariable('Core_TargetTemperature', $this->Translate('Target core temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['core_temp']);
-        $this->MaintainVariable('Core_Temperature', $this->Translate('Core temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['core_temp']);
+        $this->CommonMaintainVariable('Core_TargetTemperature', $this->Translate('Target core temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['core_temp']);
+        $this->CommonMaintainVariable('Core_Temperature', $this->Translate('Core temperature'), VARIABLETYPE_INTEGER, 'MieleAtHome.Temperature', $vpos++, $opts['core_temp']);
 
-        $this->MaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_INTEGER, 'MieleAtHome.OperationMode', $vpos++, $opts['enabled_operationmode']);
+        $this->CommonMaintainVariable('OperationMode', $this->Translate('Operation mode'), VARIABLETYPE_INTEGER, 'MieleAtHome.OperationMode', $vpos++, $opts['enabled_operationmode'], true);
 
-        $this->MaintainVariable('StartProgram', $this->Translate('Start program'), VARIABLETYPE_INTEGER, $this->VarProf_Programs, $vpos++, $opts['enabled_programs']);
+        $this->CommonMaintainVariable('StartProgram', $this->Translate('Start program'), VARIABLETYPE_INTEGER, $this->VarProf_Programs, $vpos++, $opts['enabled_programs'], true);
 
         $vpos = 60;
         $plate_count = $this->ReadPropertyInteger('plate_count');
@@ -549,7 +553,7 @@ class MieleAtHomeDevice extends IPSModule
             $ident = 'Plate' . $i . '_Step';
             $name = $this->TranslateFormat('Hob {$plate} power level', ['{$plate}' => ($i + 1)]);
             $use = $opts['plate_steps'] && ($i < $plate_count);
-            $this->MaintainVariable($ident, $name, VARIABLETYPE_INTEGER, 'MieleAtHome.PlateStep', $vpos++, $use);
+            $this->CommonMaintainVariable($ident, $name, VARIABLETYPE_INTEGER, 'MieleAtHome.PlateStep', $vpos++, $use);
         }
 
         $vpos = 70;
@@ -565,21 +569,21 @@ class MieleAtHomeDevice extends IPSModule
         $this->MaintainVariable('milkCleaningCounter', $this->Translate('Milk cleaning counter'), VARIABLETYPE_INTEGER, '', $vpos++, $opts['milkCleaningCounter']);
 
         $vpos = 90;
-        $this->MaintainVariable('CurrentWaterConsumption', $this->Translate('Current water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
-        $this->MaintainVariable('LastWaterConsumption', $this->Translate('Last water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
-        $this->MaintainVariable('CurrentEnergyConsumption', $this->Translate('Current energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
-        $this->MaintainVariable('LastEnergyConsumption', $this->Translate('Last energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
+        $this->CommonMaintainVariable('CurrentWaterConsumption', $this->Translate('Current water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
+        $this->CommonMaintainVariable('LastWaterConsumption', $this->Translate('Last water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
+        $this->CommonMaintainVariable('CurrentEnergyConsumption', $this->Translate('Current energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
+        $this->CommonMaintainVariable('LastEnergyConsumption', $this->Translate('Last energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
 
         /*
-        $this->MaintainVariable('EstimatedWaterConsumption', $this->Translate('Estimated water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
-        $this->MaintainVariable('EstimatedEnergyConsumption', $this->Translate('Estimated energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
+        $this->CommonMaintainVariable('EstimatedWaterConsumption', $this->Translate('Estimated water consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Water', $vpos++, $opts['ecoFeedback_Water']);
+        $this->CommonMaintainVariable('EstimatedEnergyConsumption', $this->Translate('Estimated energy consumption'), VARIABLETYPE_FLOAT, 'MieleAtHome.Energy', $vpos++, $opts['ecoFeedback_Energy']);
          */
 
         $vpos = 100;
-        $this->MaintainVariable('BatteryLevel', $this->Translate('Battery level'), VARIABLETYPE_INTEGER, 'MieleAtHome.BatteryLevel', $vpos++, $opts['batteryLevel']);
+        $this->CommonMaintainVariable('BatteryLevel', $this->Translate('Battery level'), VARIABLETYPE_INTEGER, 'MieleAtHome.BatteryLevel', $vpos++, $opts['batteryLevel']);
 
         $vpos = 150;
-        $this->MaintainVariable('LastChange', $this->Translate('last change'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastChange', $this->Translate('last change'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
 
         $techType = $this->ReadPropertyString('techType');
         $fabNumber = $this->ReadPropertyString('fabNumber');
@@ -787,6 +791,8 @@ class MieleAtHomeDevice extends IPSModule
             'caption' => 'Generate message when the gateway is inactive',
         ];
 
+        $formElements[] = $this->GetPresentationFormItem();
+
         return $formElements;
     }
 
@@ -891,10 +897,11 @@ class MieleAtHomeDevice extends IPSModule
 
         $value_raw = $this->GetArrayElem($jdata, 'status.value_raw', 0, $fnd);
         if ($fnd) {
-            $r = IPS_GetVariableProfile('MieleAtHome.Status');
+            // bekannte Zustände aus der Definition des Profils (das Profil existiert bei Darstellungen nicht)
+            $def = $this->ModuleVarProfile('MieleAtHome.Status');
             $status = self::$STATE_UNKNOWN;
-            foreach ($r['Associations'] as $a) {
-                if ($a['Value'] == $value_raw) {
+            foreach ($def['associations'] as $a) {
+                if ($a['Wert'] == $value_raw) {
                     $status = $value_raw;
                     break;
                 }
@@ -1392,6 +1399,7 @@ class MieleAtHomeDevice extends IPSModule
             }
             $this->SetValue('Action', $v);
             $this->MaintainAction('Action', $b);
+            $this->RefreshVariablePresentation('Action', 'MieleAtHome.Action');
             $this->SendDebug(__FUNCTION__, 'MaintainAction "Action": enabled=' . $this->bool2str($b) . ', value=' . $this->GetValueFormatted('Action'), 0);
         }
 
@@ -1408,6 +1416,7 @@ class MieleAtHomeDevice extends IPSModule
             }
             $this->SetValue('Superfreezing', $v);
             $this->MaintainAction('Superfreezing', $b);
+            $this->RefreshVariablePresentation('Superfreezing', 'MieleAtHome.Superfreezing');
             $this->SendDebug(__FUNCTION__, 'MaintainAction "Superfreezing": enabled=' . $this->bool2str($b) . ', value=' . $this->GetValueFormatted('Superfreezing'), 0);
         }
 
@@ -1424,6 +1433,7 @@ class MieleAtHomeDevice extends IPSModule
             }
             $this->SetValue('Supercooling', $v);
             $this->MaintainAction('Supercooling', $b);
+            $this->RefreshVariablePresentation('Supercooling', 'MieleAtHome.Supercooling');
             $this->SendDebug(__FUNCTION__, 'MaintainAction "Supercooling": enabled=' . $this->bool2str($b) . ', value=' . $this->GetValueFormatted('Supercooling'), 0);
         }
 
@@ -1440,6 +1450,7 @@ class MieleAtHomeDevice extends IPSModule
             }
             $this->SetValue('Light', $v);
             $this->MaintainAction('Light', $b);
+            $this->RefreshVariablePresentation('Light', 'MieleAtHome.Light');
             $this->SendDebug(__FUNCTION__, 'MaintainAction "Light": enabled=' . $this->bool2str($b) . ', value=' . $this->GetValueFormatted('Light'), 0);
         }
 
@@ -1466,6 +1477,7 @@ class MieleAtHomeDevice extends IPSModule
             }
             $this->SetValue('PowerSupply', $v);
             $this->MaintainAction('PowerSupply', $b);
+            $this->RefreshVariablePresentation('PowerSupply', 'MieleAtHome.PowerSupply');
             $this->SendDebug(__FUNCTION__, 'MaintainAction "PowerSupply": enabled=' . $this->bool2str($b) . ', value=' . $this->GetValueFormatted('PowerSupply'), 0);
         }
 
@@ -1597,6 +1609,10 @@ class MieleAtHomeDevice extends IPSModule
 
     private function UpdateVarProfileAssociations(string $ident, ?array $associations = null)
     {
+        // bei Darstellungen werden die Profile der Instanz nicht gepflegt
+        if ($this->UsePresentation() || IPS_VariableProfileExists($ident) == false) {
+            return;
+        }
         $varProfile = IPS_GetVariableProfile($ident);
         $old_associations = $varProfile['Associations'];
         foreach ($old_associations as $old_a) {
@@ -1621,22 +1637,18 @@ class MieleAtHomeDevice extends IPSModule
 
     private function SetupPrograms($programs)
     {
-        $associations = [
-            [
-                'Value' => 0,
-                'Name'  => '-'
-            ],
-        ];
+        $list = [];
         foreach ($programs as $program) {
-            if ($program['programId'] == 0) {
-                continue;
-            }
-            $associations[] = [
-                'Value' => $program['programId'],
-                'Name'  => $program['program'],
+            $list[] = [
+                'programId' => $program['programId'] ?? 0,
+                'program'   => $program['program'] ?? '',
             ];
         }
+        $this->WriteAttributeString('programs', json_encode($list));
+
+        $associations = $this->ProgramAssociations();
         $this->UpdateVarProfileAssociations($this->VarProf_Programs, $associations);
+        $this->RefreshVariablePresentation('StartProgram', $this->VarProf_Programs);
     }
 
     private function programId2text($model, $id)
@@ -2489,8 +2501,14 @@ class MieleAtHomeDevice extends IPSModule
             return false;
         }
 
-        $s = $this->CheckVarProfile4Value($this->VarProf_Programs, $programId);
-        if ($s === false) {
+        $s = false;
+        foreach ($this->ProgramAssociations() as $a) {
+            if ($a['Value'] == $programId) {
+                $s = $a['Name'];
+                break;
+            }
+        }
+        if ($s === false || $programId == 0) {
             $this->SendDebug(__FUNCTION__, 'invalid programId ' . $programId, 0);
             return false;
         }

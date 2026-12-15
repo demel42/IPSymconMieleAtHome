@@ -163,7 +163,7 @@ Anmerkung: es ist unklar, bei welchen Gerätetypen es funktioniert, das Geräte 
 *hour* und *minute* sind relative Angabe zu dem jetzigen Zeitpunkt
 
 `boolean MieleAtHome_StartProgram(integer $InstanzID, int $programId)`<br>
-*programId* ist die interne Kennung eines Geräteprogramms, das Variablenprofile *MieleAtHome.Programs_<InstanzID>* wird gefüllt, sobald das Gerät die Funktion aktiviert.
+*programId* ist die interne Kennung eines Geräteprogramms; die Auswahl der Variable *Programm starten* (Variablenprofil *MieleAtHome.Programs_<InstanzID>* bzw. Darstellung) wird gefüllt, sobald das Gerät die Funktion aktiviert.
 Auf dem Gerät muss *mobiler Start* aktiviert sein und es muss eingeschaltet worden sein - nach dem Einschalten ein paar Sekunden warten.
 
 `boolean MieleAtHome_SetTargetTemperature(integer $InstanzID, int $zone, int $temp)`<br>
@@ -241,6 +241,10 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 |  ... Phase              | boolean | false        | |
 |  ... Trockenstufe       | boolean | false        | |
 |  ... Entlüftungsstufe   | boolean | false        | |
+|                         |         |              | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0 |
+
+Zu _Darstellungen statt Variablenprofilen verwenden_: Variablen mit Werte-Zuordnungen erhalten eine Darstellung (mit Aktion _Aufzählung_, sonst _Wertanzeige_), Variablen ohne Zuordnungen _Wertanzeige_ mit Einheit, die Solltemperatur von Kühl-/Gefrierschrank _Werteingabe_; die Auswahl der Programme wird zur Laufzeit nachgeführt; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp`/`~UnixTimestampTime` als _Datum/Uhrzeit_). Farben als Hintergrundfarbe wie im Profil. Bei Darstellungen legt das Modul keine Variablenprofile an und pflegt das Profil der Instanz (`MieleAtHome.Programs_<InstanzID>`) nicht; vorhandene Profile bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 | Bezeichnung         | Beschreibung |
 | :------------------ | :----------- |
@@ -267,6 +271,8 @@ Bisher unterstützte Gerätetypen
 | 45             | Dampfgarer mit Mikrowelle |
 
 ### Variablenprofile
+
+(nur ohne Darstellungen, s. _Darstellungen statt Variablenprofilen verwenden_)
 
 * Boolean<br>
 MieleAtHome.Door,

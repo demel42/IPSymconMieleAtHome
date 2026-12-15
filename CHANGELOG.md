@@ -1,5 +1,16 @@
 # Versions-Historie
 
+- 2.15 @ 15.12.2026 15:34
+  - Neu (Geräte-Modul): Darstellungen statt Variablenprofilen (Einstellung „Darstellungen statt Variablenprofilen verwenden“, ab Symcon 9.0; Voreinstellung bei neu angelegten Instanzen: Darstellungen); dann werden keine Variablenprofile angelegt und das Profil der Instanz (Programme) nicht gepflegt
+  - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“
+  - Änderung: Splitter und Konfigurator legen keine Variablenprofile mehr an
+  - interne Änderungen
+    - Variablenprofile als Definition (`ModuleVarProfile()`, `ModuleVarProfileNames()`); Programme des Geräts im Attribut, Prüfung von Status und Programm ohne angelegtes Profil
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen (`CommonMaintainVariable()`, Zuordnung der Standardprofile, Farben als Hintergrund u. a.)
+    - Schaltfläche „Variablenprofile erneut einrichten“ bzw. „nicht mehr benutzte löschen“ (`DeleteVarProfiles()`)
+    - `ApiCallCollect()`: wechselnde Zahlen im Fehlertext von curl vereinheitlicht
+
 - 2.14.1 @ 07.12.2026 11:20
   - Fix: keine Zugangsdaten mehr in Log-Meldungen und im Debug bei Fehlern der Miele-API
   - interne Änderungen

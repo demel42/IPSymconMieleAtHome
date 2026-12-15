@@ -36,8 +36,6 @@ class MieleAtHomeConfig extends IPSModule
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('DataCache', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->ConnectParent('{996743FB-1712-47A3-9174-858A08A13523}');
     }
 
