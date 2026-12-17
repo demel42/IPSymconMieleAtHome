@@ -14,6 +14,12 @@ class MieleAtHomeSplitter extends IPSModule
 
     private $oauthIdentifer = 'miele_at_home';
 
+    // OAuth2-Provider von Miele für den Developer-Zugang (Authorization Code Grant; der frühere Password-Grant wurde von Miele abgeschaltet)
+    private static $developer_auth_url = 'https://auth.domestic.miele-iot.com/partner/realms/mcs/protocol/openid-connect/auth';
+    private static $developer_token_url = 'https://auth.domestic.miele-iot.com/partner/realms/mcs/protocol/openid-connect/token';
+    private static $developer_scopes = ['openid', 'mcs_thirdparty_read', 'mcs_thirdparty_write'];
+    private static $developer_provider = 'mcs-partner';
+
     private $SemaphoreID;
 
     private function GetSemaphoreTM()
@@ -46,15 +52,14 @@ class MieleAtHomeSplitter extends IPSModule
 
         $this->RegisterPropertyBoolean('module_disable', false);
 
-        $this->RegisterPropertyString('userid', '');
-        $this->RegisterPropertyString('password', '');
         $this->RegisterPropertyString('client_id', '');
         $this->RegisterPropertyString('client_secret', '');
 
-        $this->RegisterPropertyString('vg_selector', '');
         $this->RegisterPropertyString('language', '');
 
         $this->RegisterPropertyInteger('OAuth_Type', self::$CONNECTION_UNDEFINED);
+
+        $this->RegisterPropertyString('hook', '/hook/MieleAtHomeSplitter');
 
         $this->RegisterPropertyBoolean('use_event_api', true);
 
@@ -71,6 +76,8 @@ class MieleAtHomeSplitter extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
+        $this->RegisterAttributeString('RegisteredHook', '');
+
         $this->RegisterTimer('RenewTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "RenewToken", "");');
         $this->RegisterTimer('ParentCheck', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "ParentCheck", "");');
 
@@ -80,6 +87,7 @@ class MieleAtHomeSplitter extends IPSModule
     public function Destroy()
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
+            $this->CleanupHook();
             $this->CleanupOAuth();
         }
         parent::Destroy();
@@ -97,6 +105,7 @@ class MieleAtHomeSplitter extends IPSModule
                 if ($oauth_type == self::$CONNECTION_OAUTH) {
                     $this->RegisterOAuth($this->oauthIdentifer);
                 }
+                $this->MaintainHook($oauth_type == self::$CONNECTION_DEVELOPER);
                 $this->SetRefreshTimer();
             }
         }
@@ -269,15 +278,13 @@ class MieleAtHomeSplitter extends IPSModule
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
         if ($oauth_type == self::$CONNECTION_DEVELOPER) {
-            $userid = $this->ReadPropertyString('userid');
-            if ($userid == '') {
-                $this->SendDebug(__FUNCTION__, '"userid" is needed', 0);
-                $r[] = $this->Translate('Username must be specified');
-            }
-            $password = $this->ReadPropertyString('password');
-            if ($password == '') {
-                $this->SendDebug(__FUNCTION__, '"password" is needed', 0);
-                $r[] = $this->Translate('Password must be specified');
+            $hook = $this->ReadPropertyString('hook');
+            if (preg_match('|^/hook/[A-Za-z0-9_.-]+$|', $hook) !== 1) {
+                $this->SendDebug(__FUNCTION__, '"hook" is invalid', 0);
+                $r[] = $this->Translate('Webhook must be specified as /hook/<name>');
+            } elseif ($this->HookIsUsed($hook)) {
+                $this->SendDebug(__FUNCTION__, '"hook" is already used', 0);
+                $r[] = $this->Translate('Webhook is already in use');
             }
             $client_id = $this->ReadPropertyString('client_id');
             if ($client_id == '') {
@@ -372,7 +379,11 @@ class MieleAtHomeSplitter extends IPSModule
         }
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
-        if ($oauth_type == self::$CONNECTION_OAUTH) {
+        if (IPS_GetKernelRunlevel() == KR_READY) {
+            // der WebHook nimmt beim Developer-Zugang die Rückmeldung der Anmeldung bei Miele entgegen
+            $this->MaintainHook($oauth_type == self::$CONNECTION_DEVELOPER);
+        }
+        if ($oauth_type == self::$CONNECTION_OAUTH || $oauth_type == self::$CONNECTION_DEVELOPER) {
             if ($this->GetConnectUrl() == false) {
                 $this->MaintainStatus(self::$IS_NOSYMCONCONNECT);
                 return;
@@ -416,6 +427,12 @@ class MieleAtHomeSplitter extends IPSModule
         $jtoken = @json_decode($this->ReadAttributeString('ApiRefreshToken'), true);
         if ($jtoken != false) {
             $refresh_token = $jtoken['refresh_token'] ?? '';
+            // ein Refresh-Token aus dem früheren Developer-Zugang (Password-Grant) gilt beim neuen Provider nicht
+            $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
+            if ($refresh_token != '' && $oauth_type == self::$CONNECTION_DEVELOPER && ($jtoken['provider'] ?? '') != self::$developer_provider) {
+                $this->SendDebug(__FUNCTION__, 'saved refresh_token is from the former login, ignored', 0);
+                $refresh_token = '';
+            }
             if ($refresh_token != '') {
                 $this->SendDebug(__FUNCTION__, 'use old refresh_token', 0);
             }
@@ -432,6 +449,9 @@ class MieleAtHomeSplitter extends IPSModule
             'tstamp'        => time(),
             'refresh_token' => $refresh_token,
         ];
+        if ($this->ReadPropertyInteger('OAuth_Type') == self::$CONNECTION_DEVELOPER) {
+            $jtoken['provider'] = self::$developer_provider;
+        }
         $this->WriteAttributeString('ApiRefreshToken', json_encode($jtoken));
         if ($refresh_token == '') {
             $this->SendDebug(__FUNCTION__, 'clear refresh_token', 0);
@@ -496,9 +516,138 @@ class MieleAtHomeSplitter extends IPSModule
 
     private function Login()
     {
+        $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
+        if ($oauth_type == self::$CONNECTION_DEVELOPER) {
+            $params = [
+                'client_id'     => $this->ReadPropertyString('client_id'),
+                'response_type' => 'code',
+                'scope'         => implode(' ', self::$developer_scopes),
+                'redirect_uri'  => $this->GetOAuthRedirectUri(),
+                'state'         => $this->GetOAuthState(),
+            ];
+            $url = self::$developer_auth_url . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+            $this->SendDebug(__FUNCTION__, 'url=' . $this->MaskSecrets($url, [], ['state']), 0);
+            return $url;
+        }
+
         $url = 'https://oauth.ipmagic.de/authorize/' . $this->oauthIdentifer . '?username=' . urlencode(IPS_GetLicensee());
         $this->SendDebug(__FUNCTION__, 'url=' . $url, 0);
         return $url;
+    }
+
+    private function GetHookIdent()
+    {
+        return $this->ReadPropertyString('hook');
+    }
+
+    // registriert den WebHook der Instanz bzw. meldet ihn ab; ein zuvor registrierter, inzwischen geänderter Hook wird abgemeldet
+    private function MaintainHook(bool $active)
+    {
+        $old_hook = $this->ReadAttributeString('RegisteredHook');
+        $hook = $active ? $this->GetHookIdent() : '';
+        if ($old_hook != '' && $old_hook != $hook) {
+            $this->UnregisterHook($old_hook);
+        }
+        if ($hook != '' && $this->HookIsUsed($hook) == false) {
+            $this->RegisterHook($hook);
+        } else {
+            $hook = '';
+        }
+        $this->WriteAttributeString('RegisteredHook', $hook);
+    }
+
+    private function GetOAuthRedirectUri()
+    {
+        return $this->GetConnectUrl() . $this->GetHookIdent() . '/oauth';
+    }
+
+    // Rückmeldung der Anmeldung bei Miele (nur Developer-Zugang)
+    protected function ProcessHookData()
+    {
+        $this->SendDebug(__FUNCTION__, '_GET=' . $this->MaskSecrets($_GET, [], ['code', 'state', 'session_state']), 0);
+
+        $module_disable = $this->ReadPropertyBoolean('module_disable');
+        $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
+        if ($module_disable || $oauth_type != self::$CONNECTION_DEVELOPER) {
+            http_response_code(404);
+            die('File not found!');
+        }
+
+        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if ($path != $this->GetHookIdent() . '/oauth') {
+            http_response_code(404);
+            die('File not found!');
+        }
+
+        if ($this->CheckOAuthState((string) ($_GET['state'] ?? '')) == false) {
+            http_response_code(400);
+            echo $this->Translate('Login link is invalid, expired or has already been used - please reload the instance configuration and restart the login');
+            return;
+        }
+        if ($this->DeveloperLogin($_GET)) {
+            $this->ClearOAuthState();
+            // offene Instanz-Konfigurationen neu aufbauen, damit der Login-Button einen neuen state enthält
+            $this->ReloadForm();
+            echo $this->Translate('Login was successful');
+        } else {
+            echo $this->Translate('Login was not successful');
+        }
+    }
+
+    // ist noch ein gültiger Access-Token vorhanden, ändert ein fehlgeschlagener Login den Status nicht
+    // (z.B. ein zweiter, parallel eintreffender Callback durch eine Link-Vorschau des Browsers)
+    private function HasValidAccessToken()
+    {
+        return $this->GetAccessTokenExpiration() > time() && $this->GetRefreshToken() != '';
+    }
+
+    private function DeveloperLogin(array $data)
+    {
+        $code = (string) ($data['code'] ?? '');
+        if ($code == '') {
+            $this->SendDebug(__FUNCTION__, '"code" missing, error=' . ($data['error'] ?? '') . ' ' . ($data['error_description'] ?? ''), 0);
+            if ($this->HasValidAccessToken()) {
+                $this->SendDebug(__FUNCTION__, 'valid access_token exists, status unchanged', 0);
+            } else {
+                $this->MaintainStatus(self::$IS_NOLOGIN);
+            }
+            return false;
+        }
+
+        if (IPS_SemaphoreEnter($this->SemaphoreID, $this->GetSemaphoreTM()) == false) {
+            $this->SendDebug(__FUNCTION__, 'unable to lock sempahore ' . $this->SemaphoreID, 0);
+            return false;
+        }
+
+        $content = [
+            'grant_type'    => 'authorization_code',
+            'client_id'     => $this->ReadPropertyString('client_id'),
+            'client_secret' => $this->ReadPropertyString('client_secret'),
+            'code'          => $code,
+            'redirect_uri'  => $this->GetOAuthRedirectUri(),
+        ];
+        $jdata = $this->Call4ApiToken($content, self::$developer_token_url, $this->HasValidAccessToken() == false);
+        if ($jdata == false || isset($jdata['refresh_token']) == false) {
+            $this->SendDebug(__FUNCTION__, 'got no token', 0);
+            if ($this->HasValidAccessToken()) {
+                // z.B. doppelter Callback: der Code ist bereits eingelöst
+                $this->SendDebug(__FUNCTION__, 'valid access_token exists, status unchanged', 0);
+            } else {
+                $this->SetRefreshToken('');
+                $this->SetAccessToken('');
+                $this->MaintainStatus(self::$IS_NOLOGIN);
+            }
+            IPS_SemaphoreLeave($this->SemaphoreID);
+            return false;
+        }
+
+        $this->SetRefreshToken($jdata['refresh_token']);
+        $this->SetAccessToken($jdata['access_token'], time() + (int) ($jdata['expires_in'] ?? 0));
+        $this->AddModuleActivity('login with developer key');
+        $this->MaintainStatus(IS_ACTIVE);
+
+        IPS_SemaphoreLeave($this->SemaphoreID);
+        return true;
     }
 
     protected function ProcessOAuthData()
@@ -537,17 +686,21 @@ class MieleAtHomeSplitter extends IPSModule
         }
     }
 
-    protected function Call4ApiToken($content)
+    // $url leer: Token-Abruf über IP-Symcon Connect; $setStatus = false: bei Fehler den Instanz-Status nicht ändern
+    protected function Call4ApiToken($content, string $url = '', bool $setStatus = true)
     {
         $curl_exec_timeout = $this->ReadPropertyInteger('curl_exec_timeout');
         $curl_exec_attempts = $this->ReadPropertyInteger('curl_exec_attempts');
         $curl_exec_delay = $this->ReadPropertyFloat('curl_exec_delay');
 
-        $url = 'https://oauth.ipmagic.de/access_token/' . $this->oauthIdentifer;
+        if ($url == '') {
+            $url = 'https://oauth.ipmagic.de/access_token/' . $this->oauthIdentifer;
+        }
         $this->SendDebug(__FUNCTION__, 'url=' . $url, 0);
-        $this->SendDebug(__FUNCTION__, '    content=' . $this->MaskSecrets($content, [], ['code']), 0);
+        $this->SendDebug(__FUNCTION__, '    content=' . $this->MaskSecrets($content, [], ['code', 'client_id', 'client_secret', 'refresh_token']), 0);
 
         $headerfields = [
+            'Accept'       => 'application/json',
             'Content-Type' => 'application/x-www-form-urlencoded',
         ];
 
@@ -630,7 +783,7 @@ class MieleAtHomeSplitter extends IPSModule
                     $statuscode = self::$IS_INVALIDDATA;
                     $err = 'malformed response';
                 } else {
-                    if (($jbody['token_type'] ?? '') != 'Bearer' || isset($jbody['access_token']) == false) {
+                    if (strcasecmp((string) ($jbody['token_type'] ?? ''), 'Bearer') != 0 || isset($jbody['access_token']) == false) {
                         $statuscode = self::$IS_INVALIDDATA;
                         $err = 'malformed response';
                     }
@@ -641,57 +794,12 @@ class MieleAtHomeSplitter extends IPSModule
         if ($statuscode) {
             $this->LogMessage('url=' . $url . ' => statuscode=' . $statuscode . ', err=' . $err, KL_WARNING);
             $this->SendDebug(__FUNCTION__, '    statuscode=' . $statuscode . ', err=' . $err, 0);
-            $this->MaintainStatus($statuscode);
+            if ($setStatus) {
+                $this->MaintainStatus($statuscode);
+            }
             return false;
         }
         return $jbody;
-    }
-
-    private function DeveloperApiAccessToken()
-    {
-        $userid = $this->ReadPropertyString('userid');
-        $password = $this->ReadPropertyString('password');
-        $client_id = $this->ReadPropertyString('client_id');
-        $client_secret = $this->ReadPropertyString('client_secret');
-        $vg_selector = $this->ReadPropertyString('vg_selector');
-
-        $header = [
-            'Accept: application/json; charset=utf-8',
-            'Content-Type: application/x-www-form-urlencoded'
-        ];
-
-        $params = [
-            'client_id'     => $client_id,
-            'client_secret' => $client_secret,
-            'grant_type'    => 'password',
-            'username'      => $userid,
-            'password'      => $password,
-            'state'         => 'token',
-            'redirect_uri'  => '/v1/devices',
-            'vg'            => $vg_selector,
-        ];
-
-        $cdata = '';
-        $msg = '';
-        $statuscode = $this->do_HttpRequest('/thirdparty/token', $params, $header, '', 'POST', $cdata, $msg);
-        if ($statuscode == 0 && $cdata == '') {
-            $statuscode = self::$IS_INVALIDDATA;
-        }
-        $this->SendDebug(__FUNCTION__, 'token: statuscode=' . $statuscode . ', cdata=' . $this->MaskSecrets($cdata) . ', msg=' . $msg, 0);
-        if ($statuscode != 0) {
-            $this->MaintainStatus($statuscode);
-            return false;
-        }
-
-        $jdata = @json_decode($cdata, true);
-        if ($jdata == false || isset($jdata['access_token']) == false) {
-            $this->SendDebug(__FUNCTION__, 'malformed response', 0);
-            $this->MaintainStatus(self::$IS_INVALIDDATA);
-            return false;
-        }
-        $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata), 0);
-
-        return $jdata;
     }
 
     private function GetApiAccessToken($renew = false)
@@ -712,6 +820,7 @@ class MieleAtHomeSplitter extends IPSModule
         $connection_type = $this->ReadPropertyInteger('OAuth_Type');
         switch ($connection_type) {
             case self::$CONNECTION_OAUTH:
+            case self::$CONNECTION_DEVELOPER:
                 $refresh_token = $this->GetRefreshToken();
                 if ($refresh_token == '') {
                     $this->SendDebug(__FUNCTION__, 'has no refresh_token, clear access-token', 0);
@@ -722,10 +831,17 @@ class MieleAtHomeSplitter extends IPSModule
                     IPS_SemaphoreLeave($this->SemaphoreID);
                     return false;
                 }
-                $jdata = $this->Call4ApiToken(['refresh_token' => $refresh_token]);
-                break;
-            case self::$CONNECTION_DEVELOPER:
-                $jdata = $this->DeveloperApiAccessToken();
+                if ($connection_type == self::$CONNECTION_DEVELOPER) {
+                    $content = [
+                        'grant_type'    => 'refresh_token',
+                        'client_id'     => $this->ReadPropertyString('client_id'),
+                        'client_secret' => $this->ReadPropertyString('client_secret'),
+                        'refresh_token' => $refresh_token,
+                    ];
+                    $jdata = $this->Call4ApiToken($content, self::$developer_token_url);
+                } else {
+                    $jdata = $this->Call4ApiToken(['refresh_token' => $refresh_token]);
+                }
                 break;
             default:
                 $jdata = false;
@@ -766,7 +882,7 @@ class MieleAtHomeSplitter extends IPSModule
         }
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
-        if ($oauth_type == self::$CONNECTION_OAUTH) {
+        if ($oauth_type == self::$CONNECTION_OAUTH || $oauth_type == self::$CONNECTION_DEVELOPER) {
             $formElements[] = [
                 'type'    => 'Label',
                 'caption' => $this->GetConnectStatusText(),
@@ -846,55 +962,6 @@ class MieleAtHomeSplitter extends IPSModule
                     'items'   => [
                         [
                             'type'    => 'Label',
-                            'caption' => 'Miele@Home Account via Miele@mobile-App or from https://www.miele.de'
-                        ],
-                        [
-                            'name'    => 'userid',
-                            'type'    => 'ValidationTextBox',
-                            'caption' => 'User-ID (email)'
-                        ],
-                        [
-                            'name'    => 'password',
-                            'type'    => 'PasswordTextBox',
-                            'caption' => 'Password'
-                        ],
-                        [
-                            'type'    => 'Select',
-                            'options' => [
-                                [
-                                    'caption' => $this->Translate('England'),
-                                    'value'   => 'en-GB'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Germany'),
-                                    'value'   => 'de-DE'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Switzerland'),
-                                    'value'   => 'de-CH'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Austria'),
-                                    'value'   => 'de-AT'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Netherlands'),
-                                    'value'   => 'nl-NL'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Belgium'),
-                                    'value'   => 'nl-BE'
-                                ],
-                                [
-                                    'caption' => $this->Translate('Luxembourg'),
-                                    'value'   => 'de-LU'
-                                ],
-                            ],
-                            'name'    => 'vg_selector',
-                            'caption' => 'VG-Selector',
-                        ],
-                        [
-                            'type'    => 'Label',
                             'caption' => 'Miele@Home API-Access from https://www.miele.com/developer'
                         ],
                         [
@@ -906,6 +973,18 @@ class MieleAtHomeSplitter extends IPSModule
                             'name'    => 'client_secret',
                             'type'    => 'PasswordTextBox',
                             'caption' => 'Client-Secret'
+                        ],
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Due to the API changes, password-based login with the developer key is no longer possible. Instead, the login must be triggered manually.'
+                        ],
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'After saving, push "Login at Miele@Home" in the action part, select the country, log in with your Miele@Home account and select the devices to be shared.'
+                        ],
+                        [
+                            'type'    => 'Label',
+                            'caption' => 'Symcon Connect is required for the login.'
                         ],
                     ],
                     'caption' => 'Miele@Home Access-Details',
@@ -953,11 +1032,7 @@ class MieleAtHomeSplitter extends IPSModule
             'caption' => 'Communication'
         ];
 
-        $formElements[] = [
-            'type'    => 'CheckBox',
-            'name'    => 'collectApiCallStats',
-            'caption' => 'Collect data of API calls'
-        ];
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
 
         return $formElements;
     }
@@ -969,14 +1044,14 @@ class MieleAtHomeSplitter extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
         }
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
-        if ($oauth_type == self::$CONNECTION_OAUTH) {
+        if ($oauth_type == self::$CONNECTION_OAUTH || ($oauth_type == self::$CONNECTION_DEVELOPER && $this->GetConnectUrl() != false)) {
             $formActions[] = [
                 'type'    => 'Label',
                 'caption' => 'Login with your Miele@Home username and Miele@Home password:'
@@ -994,28 +1069,20 @@ class MieleAtHomeSplitter extends IPSModule
             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "TestAccess", "");',
         ];
 
-        $items = [
-            $this->GetInstallVarProfilesFormItem(),
-            [
-                'type'    => 'Button',
-                'caption' => 'Clear token',
-                'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
-            ],
-        ];
-
-        $collectApiCallStats = $this->ReadPropertyBoolean('collectApiCallStats');
-        if ($collectApiCallStats) {
-            $items[] = $this->GetApiCallStatsFormItem();
-        }
-
         $formActions[] = [
             'type'      => 'ExpansionPanel',
             'caption'   => 'Expert area',
             'expanded'  => false,
-            'items'     => $items,
+            'items'     => [
+                [
+                    'type'    => 'Button',
+                    'caption' => 'Clear token',
+                    'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
+                ],
+                $this->GetInformationFormItem(),
+            ],
         ];
 
-        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         $formActions[] = $this->GetModuleActivityFormAction();
@@ -1112,7 +1179,7 @@ class MieleAtHomeSplitter extends IPSModule
         $this->SetAccessToken('');
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
-        if ($oauth_type == self::$CONNECTION_OAUTH) {
+        if ($oauth_type == self::$CONNECTION_OAUTH || $oauth_type == self::$CONNECTION_DEVELOPER) {
             $this->MaintainStatus(self::$IS_NOLOGIN);
         }
 

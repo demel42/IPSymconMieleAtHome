@@ -1,6 +1,6 @@
 # IPSymconMieleAtHome
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -26,7 +26,7 @@ Mit diesem Modul können diese Daten, passend zu den Gerätetypen, in IP-Symcon 
 
 ## 2. Voraussetzungen
 
- - IP-Symcon ab Version 6.2
+ - Symcon ab Version 8.0
  - Miele@Home-Account
  - entweder IP-Symcon Connect oder Zugangsdaten zu Miele@Home-third-party-API
 
@@ -90,7 +90,8 @@ Hierzu wird ein aktives IP-Symcon Connect benötigt und den normalen Miele@Home 
 
 #### Zugriff als Entwickler mit eigenem Entwicklerschlüssel
 
-Für den Zugriff der auf die _Miele@Home-third-party-API_ benötigt man zusätzliche Zugriffschlüssel; diese bekommn man, indem man eine (formlose) Mail an _developer@miele.com_ schickt (siehe auch _https://www.miele.com/developer_).
+Für den Zugriff der auf die _Miele@Home-third-party-API_ benötigt man zusätzliche Zugriffschlüssel (Client-ID und Client-Secret); diese bekommt man über _https://developer.miele.com_.
+Auch hierfür wird ein aktives IP-Symcon Connect benötigt, da die Anmeldung bei Miele über den Browser erfolgt und Miele das Ergebnis an einen WebHook der Instanz zurückmeldet.
 
 ### c. Einrichtung I/O-Moduls
 
@@ -118,7 +119,11 @@ Das Browser Fenster kann nun geschlossen werden und wieder zu IP-Symcon zurückg
 
 #### Zugriff als Entwickler mit eigenem Entwicklerschlüssel
 
-Die geforderten Daten eintragen - wichtig, das Feld _VG-Auswahl_ muss anscheinend dem Land entsprechen, in dem das Gerät betrieben wird. Dann den Zugriff mit _Zugang prüfen_ testen.
+Client-ID und Client-Secret eintragen und speichern. Dann im Aktionsbereich _**Miele@Home Anmeldung**_ drücken; es öffnet sich ein Browserfenster mit der Anmeldeseite von Miele. Dort das Land wählen, mit dem Miele@Home-Konto anmelden und die Geräte auswählen, auf die zugegriffen werden darf (ohne Auswahl bleibt die Geräteliste leer). Nach der Meldung _Anmeldung war erfolgreich_ kann das Browserfenster geschlossen werden; anschließend den Zugriff mit _Zugang prüfen_ testen.
+
+Die Rückmeldung von Miele geht an den WebHook _\<Connect-URL\>/hook/MieleAtHomeSplitter/oauth_ (Property `hook`, nicht im Formular; bei Bedarf, z. B. bei mehreren Splitter-Instanzen, per Script mit `IPS_SetProperty()` und `IPS_ApplyChanges()` änderbar); der Refresh-Token ist ca. ein Jahr gültig, danach ist eine erneute Anmeldung erforderlich.
+
+Hinweis: die frühere Anmeldung mit Benutzername und Passwort des Miele@Home-Kontos wird von Miele nicht mehr unterstützt.
 
 ### d. Einrichtung des Konfigurator-Moduls
 
@@ -185,11 +190,8 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 | Verbindugstyp                  | integer | 0            | Auswahl der Art der Verbindung (**OAuth** oder **Developer**) |
 |                                |         |              | |
 | - nur bei _Developer_ -        |         |              | |
-| Benutzer (EMail)               | string  |              | Miele@Home-Konto: Benutzerkennung |
-| Passwort                       | string  |              | Miele@Home-Konto: Passwort |
 | Client-ID                      | string  |              | Miele@Home API-Zugangsdaten: Client-ID |
 | Client-Secret                  | string  |              | Miele@Home API-Zugangsdaten: Client-Secret |
-| VG-Selector                    | string  |              | Bedenutung unklar, muss anscheinend auf dem Wert des Landes stehen, wo das Gerät gekauft/betrieben wird |
 | Sprache                        | string  |              | Sprache von Text-Ausgaben der API und der Ereignisse (Event-API) |
 |                                |         |              | |
 | Event-API benutzen             | boolean | true         | Ereignisse von Miele über eine SSE-Client-Instanz empfangen |
@@ -199,7 +201,9 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 | Anzahl der Versuche            | integer | 3            | - Anzahl der Versuche nach Kommunikationsfehler |
 | Verzögerung zwischen Versuchen | float   | 1            | - Verzögerung zwischen den Versuchen in Sekunden |
 |                                |         |              | |
-| Daten von API-Aufrufen sammeln | boolean | true         | API-Aufrufe in einem Medienobjekt protokollieren |
+| Protokollierung und Debug      |         |              | Panel: |
+| - Daten von API-Aufrufen sammeln | boolean | true       | API-Aufrufe in einem Medienobjekt protokollieren; Schaltflächen zur API-Aufruf-Statistik |
+| - Geheimnisse im Debug anzeigen |        |              | befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
 
 _[1]_: als Kommunikationsfehler werden die Abrufe definiert, bei der es keine qualifizierte Reaktion der Gegenseite gibt (also einen HTTP-Code).<br>
 Achtung: die maximale Wartezeit in Sekunden berechnet sich wie folgt: ((*Timeout* + *Verzögerung*) * *Anzahl*) + 1 => solange ist der Thread der Instanz maximal blockiert!
@@ -210,10 +214,9 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 
 | Bezeichnung           | Beschreibung |
 | :-------------------- | :----------- |
-| Miele@Home Anmeldung  | nur bei Verbindung über IP-Symcon Connect: Anmeldung bei Miele |
+| Miele@Home Anmeldung  | Anmeldung bei Miele (bei _Developer_ nur mit aktivem IP-Symcon Connect) |
 | Zugang prüfen         | Prüft, ob die Angaben korrekt sind |
-| Experten-Bereich      | Variablenprofile neu anlegen, Token löschen, ggfs. API-Aufruf-Statistik |
-| Information           | u. a. befristet Zugangsdaten/Token im Debug unmaskiert anzeigen (Fehlersuche) |
+| Experten-Bereich      | Token löschen, Modul-Informationen, Ressourcenverbrauch |
 | Modul-Aktivitäten     | die letzten Ereignisse (Token-Erneuerung, jeder Statuswechsel des SSE-IO und die Reaktion darauf) |
 
 ### b. Konfigurator-Modul
@@ -243,12 +246,15 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 |  ... Entlüftungsstufe   | boolean | false        | |
 |                         |         |              | |
 | Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0 |
+|                         |         |              | |
+| Protokollierung und Debug |       |              | Panel: _Meldung erzeugen, wenn das Gateway inaktiv ist_ |
 
 Zu _Darstellungen statt Variablenprofilen verwenden_: Variablen mit Werte-Zuordnungen erhalten eine Darstellung (mit Aktion _Aufzählung_, sonst _Wertanzeige_), Variablen ohne Zuordnungen _Wertanzeige_ mit Einheit, die Solltemperatur von Kühl-/Gefrierschrank _Werteingabe_; die Auswahl der Programme wird zur Laufzeit nachgeführt; ebenso die Variablen mit Standardprofilen (`~UnixTimestamp`/`~UnixTimestampTime` als _Datum/Uhrzeit_). Farben als Hintergrundfarbe wie im Profil. Bei Darstellungen legt das Modul keine Variablenprofile an und pflegt das Profil der Instanz (`MieleAtHome.Programs_<InstanzID>`) nicht; vorhandene Profile bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Unter Symcon < 9.0 ist die Einstellung nicht sichtbar.
 
 | Bezeichnung         | Beschreibung |
 | :------------------ | :----------- |
 | Daten aktualisieren | Abfrage der aktuellen Daten |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
 
 
 Bisher unterstützte Gerätetypen

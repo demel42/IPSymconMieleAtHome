@@ -1,5 +1,16 @@
 # Versions-Historie
 
+- 2.16 @ 17.12.2026 17:03
+  - Fix: Zugang mit Entwicklerschlüssel: Miele unterstützt die Anmeldung mit Benutzername/Passwort nicht mehr; die Anmeldung erfolgt nun über den Browser (Schaltfläche „Miele@Home Anmeldung“, benötigt IP-Symcon Connect), Token über den neuen Anmeldeserver von Miele; Rückmeldung über den WebHook _/hook/MieleAtHomeSplitter_ (Property `hook`, per Script änderbar). Nach dem Update ist eine erneute Anmeldung erforderlich
+  - Änderung: Felder Benutzer, Passwort und VG-Auswahl entfernt
+  - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (Splitter: Daten von API-Aufrufen sammeln, Geheimnisse unmaskiert im Debug; Gerät: Meldung bei inaktivem Gateway), Modul-Informationen und Ressourcenverbrauch im Experten-Bereich, Version in der Kopfzeile
+  - Änderung: Splitter ohne Schaltfläche für Variablenprofile (legt keine an)
+  - Änderung: Mindestversion Symcon 8.0
+  - update submodule CommonStubs
+    - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
+    - Darstellungen: AdjustAction() stellt die Darstellung passend zur Aktion um, negative Werte in roter Schrift (nicht bei dBm), Wertanzeige mit Abstufung der Einheit, als Dauer bzw. als Datenrate
+    - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
+
 - 2.15 @ 15.12.2026 15:34
   - Neu (Geräte-Modul): Darstellungen statt Variablenprofilen (Einstellung „Darstellungen statt Variablenprofilen verwenden“, ab Symcon 9.0; Voreinstellung bei neu angelegten Instanzen: Darstellungen); dann werden keine Variablenprofile angelegt und das Profil der Instanz (Programme) nicht gepflegt
   - Neu: bei Darstellungen im Experten-Bereich „Nicht mehr benutzte Variablenprofile löschen“ (mit Rückfrage) statt „Variablenprofile erneut einrichten“

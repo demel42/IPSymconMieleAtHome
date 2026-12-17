@@ -4,8 +4,8 @@
 			"Miele@Home Splitter": "Miele@Home Splitter",
 
 			"__function__": "CheckConfiguration",
-			"Username must be specified": "Benutzername muss angegeben werden",
-			"Password must be specified": "Passwort muss angegeben werden",
+			"Webhook must be specified as /hook/<name>": "Webhook muss als /hook/<Name> angegeben werden",
+			"Webhook is already in use": "Webhook wird bereits verwendet",
 			"Client-ID must be specified": "Client-ID muss angegeben werden",
 			"Client-Secret must be specified": "Client-Secret muss angegeben werden",
 
@@ -28,12 +28,10 @@
 
 			"Miele@Home Access-Details": "Miele@Home Zugangsdaten",
 			"Miele@Home Account via Miele@mobile-App or from https://www.miele.de": "Miele@Home Konto via Miele@mobile-App oder von https://www.miele.de",
-			"User-ID (email)": "Benutzer (EMail)",
 			"Password": "Passwort",
 
 			"Miele@Home Language Settings": "Miele@Home Spracheinstellungen",
 			"Language": "Sprache",
-			"VG-Selector": "VG-Auswahl",
 			"Miele@Home API-Access from https://www.miele.com/developer": "Miele@Home API-Zugangsdaten von https://www.miele.com/developer",
 			"Client-ID": "Client-ID",
 			"Client-Secret": "Client-Secret",
@@ -79,6 +77,18 @@
 			"message": "Mitteilung",
 			"valid account-data": "gültige Zugangsdaten",
 			"registered devices found": "registrierte Geräte gefunden",
+
+			"After saving, push \"Login at Miele@Home\" in the action part, select the country, log in with your Miele@Home account and select the devices to be shared.":
+				"Nach dem Speichern im Aktionsbereich \"Miele@Home Anmeldung\" drücken, das Land wählen, mit dem Miele@Home-Konto anmelden und die freizugebenden Geräte auswählen.",
+			"Due to the API changes, password-based login with the developer key is no longer possible. Instead, the login must be triggered manually.":
+				"Aufgrund der API-Änderungen ist eine passwortbasierte Anmeldung mit dem Entwicklerschlüssel nicht mehr möglich. Anstelle dessen muss die Anmeldung manuell ausgelöst werden.",
+			"Symcon Connect is required for the login.": "Für die Anmeldung wird Symcon Connect benötigt.",
+
+			"__function__": "ProcessHookData",
+			"Login link is invalid, expired or has already been used - please reload the instance configuration and restart the login":
+				"Der Anmelde-Link ist ungültig, abgelaufen oder wurde bereits benutzt - bitte die Instanz-Konfiguration neu laden und die Anmeldung erneut starten",
+			"Login was successful": "Anmeldung war erfolgreich",
+			"Login was not successful": "Anmeldung war nicht erfolgreich",
 
 			"__end__": ""
 		}
