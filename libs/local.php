@@ -52,7 +52,8 @@ trait MieleAtHomeLocalLib
 
     public static $CONNECTION_UNDEFINED = 0;
     public static $CONNECTION_OAUTH = 1;
-    public static $CONNECTION_DEVELOPER = 2;
+    public static $CONNECTION_DEVELOPER = 2;            // Entwickler-Schlüssel mit Benutzer/Passwort (wie bis v2.15)
+    public static $CONNECTION_DEVELOPER_BROWSER = 3;    // Entwickler-Schlüssel mit Anmeldung im Browser (v2.16 bis v3.0 unter Wert 2)
 
     public static $DEVICE_WASHING_MACHINE = 1;
     public static $DEVICE_TUMBLE_DRYER = 2;

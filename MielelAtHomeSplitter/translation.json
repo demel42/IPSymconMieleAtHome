@@ -27,6 +27,13 @@
 				"Mit dem Miele@Home Benutzernamen und dem Miele@Home Passwort anmelden:",
 
 			"Miele@Home Access-Details": "Miele@Home Zugangsdaten",
+			"Miele@Home via Symcon Connect": "Miele@Home über Symcon Connect",
+			"Miele@Home Developer Key (login in browser)": "Miele@Home Entwickler-Schlüssel (Anmeldung im Browser)",
+			"Miele@Home Developer Key (username/password)": "Miele@Home Entwickler-Schlüssel (Benutzer/Passwort)",
+			"User-ID (email)": "Benutzer (E-Mail)",
+			"VG-Selector": "VG-Auswahl",
+			"Username must be specified": "Benutzername muss angegeben werden",
+			"Password must be specified": "Passwort muss angegeben werden",
 			"Miele@Home Account via Miele@mobile-App or from https://www.miele.de": "Miele@Home Konto via Miele@mobile-App oder von https://www.miele.de",
 			"Password": "Passwort",
 
@@ -38,8 +45,6 @@
 
 			"__options__": "OAuth_Type",
 			"Please select a connection type": "Bitte einen Verbindungstyp auswählen",
-			"Miele@Home via IP-Symcon Connect": "Miele@Home über IP-Symcon Connect",
-			"Miele@Home Developer Key": "Miele@Home Entwickler-Schlüssel",
 
 			"__options__": "language",
 			"England": "England",
@@ -81,8 +86,6 @@
 
 			"After saving, push \"Login at Miele@Home\" in the action part, select the country, log in with your Miele@Home account and select the devices to be shared.":
 				"Nach dem Speichern im Aktionsbereich \"Miele@Home Anmeldung\" drücken, das Land wählen, mit dem Miele@Home-Konto anmelden und die freizugebenden Geräte auswählen.",
-			"Due to the API changes, password-based login with the developer key is no longer possible. Instead, the login must be triggered manually.":
-				"Aufgrund der API-Änderungen ist eine passwortbasierte Anmeldung mit dem Entwicklerschlüssel nicht mehr möglich. Anstelle dessen muss die Anmeldung manuell ausgelöst werden.",
 			"Symcon Connect is required for the login.": "Für die Anmeldung wird Symcon Connect benötigt.",
 
 			"__function__": "ProcessHookData",

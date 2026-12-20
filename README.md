@@ -28,7 +28,7 @@ Mit diesem Modul können diese Daten, passend zu den Gerätetypen, in IP-Symcon 
 
  - Symcon ab Version 8.2
  - Miele@Home-Account
- - entweder IP-Symcon Connect oder Zugangsdaten zu Miele@Home-third-party-API
+ - entweder Symcon Connect oder Zugangsdaten zu Miele@Home-third-party-API
 
 Hinweis: Die Statusvariablen werden ausschließlich vom Modul beschrieben; ein `SetValue()` aus eigenen Skripten auf diese Variablen ist nicht möglich (ab Version 3.0).
 
@@ -84,24 +84,26 @@ hier kann man auf einen anderen Zweig wechseln, für ältere Versionen sind ents
 
 Es wird ein Account bei _Miele@Home_ benötigt, das macht man am einfachsten über die App oder legt direkt bei Miele ein Benutzerkonto an.
 
-Um Zugriff auf die Miele@Home Daten zu bekommen, gibt es zwei Möglichkeiten.
+Um Zugriff auf die Miele@Home Daten zu bekommen, gibt es drei Möglichkeiten.
 
-#### Zugriff mit Miele@Home Benutzerdaten über IP-Symcon Connect
+#### Zugriff mit Miele@Home Benutzerdaten über Symcon Connect
 
-Hierzu wird ein aktives IP-Symcon Connect benötigt und den normalen Miele@Home Benutzernamen und Passwort.
+Hierzu wird ein aktives Symcon Connect benötigt und den normalen Miele@Home Benutzernamen und Passwort.
 
 #### Zugriff als Entwickler mit eigenem Entwicklerschlüssel
 
 Für den Zugriff der auf die _Miele@Home-third-party-API_ benötigt man zusätzliche Zugriffschlüssel (Client-ID und Client-Secret); diese bekommt man über _https://developer.miele.com_.
-Auch hierfür wird ein aktives IP-Symcon Connect benötigt, da die Anmeldung bei Miele über den Browser erfolgt und Miele das Ergebnis an einen WebHook der Instanz zurückmeldet.
+Mit dem Entwicklerschlüssel gibt es zwei Arten der Anmeldung:
+- _Benutzer/Passwort_: Benutzername und Passwort des Miele@Home-Kontos werden in der Instanz eingetragen; kein Symcon Connect nötig.
+- _Anmeldung im Browser_: die Anmeldung erfolgt bei Miele im Browser, Miele meldet das Ergebnis an einen WebHook der Instanz zurück; hierfür wird ein aktives Symcon Connect benötigt.
 
 ### c. Einrichtung I/O-Moduls
 
 In IP-Symcon nun unterhalb von _I/O Instanzen_ die Funktion _Instanz hinzufügen_ (_CTRL+1_) auswählen, als Hersteller _Miele_ und als Gerät _Miele@Home I/O_ auswählen.
 
-Im Konfigurationsformular nun den gewünschten Zugang wählen, entweder als Nutzer über IP-Symcon Connect oder als Entwickler mit eigenem Entwicklerschlüssel
+Im Konfigurationsformular nun den gewünschten Zugang wählen: als Nutzer über Symcon Connect oder als Entwickler mit eigenem Entwicklerschlüssel (Benutzer/Passwort bzw. Anmeldung im Browser).
 
-#### Zugriff mit Miele@Home Benutzerdaten über IP-Symcon Connect
+#### Zugriff mit Miele@Home Benutzerdaten über Symcon Connect
 
 Hierzu auf _**Registrieren**_ drücken. Es öffnet sich ein Browserfenster mit der Anmeldeseite von Miele.
 
@@ -119,13 +121,17 @@ Weiterhin muss man die Erlaubnis zum Zugriff auf die Miele-Geräte erteilen.
 
 Das Browser Fenster kann nun geschlossen werden und wieder zu IP-Symcon zurückgekeht werden.
 
-#### Zugriff als Entwickler mit eigenem Entwicklerschlüssel
+#### Zugriff als Entwickler mit eigenem Entwicklerschlüssel (Benutzer/Passwort)
+
+Benutzer (E-Mail) und Passwort des Miele@Home-Kontos, die VG-Auswahl (Land) sowie Client-ID und Client-Secret eintragen und speichern. Die Instanz meldet sich dann selbst bei Miele an und erneuert den Zugang bei Bedarf; mit _Zugang prüfen_ lässt sich der Zugriff testen.
+
+#### Zugriff als Entwickler mit eigenem Entwicklerschlüssel (Anmeldung im Browser)
 
 Client-ID und Client-Secret eintragen und speichern. Dann im Aktionsbereich _**Miele@Home Anmeldung**_ drücken; es öffnet sich ein Browserfenster mit der Anmeldeseite von Miele. Dort das Land wählen, mit dem Miele@Home-Konto anmelden und die Geräte auswählen, auf die zugegriffen werden darf (ohne Auswahl bleibt die Geräteliste leer). Nach der Meldung _Anmeldung war erfolgreich_ kann das Browserfenster geschlossen werden; anschließend den Zugriff mit _Zugang prüfen_ testen.
 
 Die Rückmeldung von Miele geht an den WebHook _\<Connect-URL\>/hook/MieleAtHomeSplitter/oauth_ (Property `hook`, nicht im Formular; bei Bedarf, z. B. bei mehreren Splitter-Instanzen, per Script mit `IPS_SetProperty()` und `IPS_ApplyChanges()` änderbar); der Refresh-Token ist ca. ein Jahr gültig, danach ist eine erneute Anmeldung erforderlich.
 
-Hinweis: die frühere Anmeldung mit Benutzername und Passwort des Miele@Home-Kontos wird von Miele nicht mehr unterstützt.
+Hinweis: Miele hatte die Anmeldung mit Benutzername und Passwort zeitweise gesperrt; seit Dezember 2026 ist sie wieder möglich. Fällt eine der beiden Arten aus, kann in der Instanz auf die andere umgestellt werden.
 
 ### d. Einrichtung des Konfigurator-Moduls
 
@@ -189,11 +195,15 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 | :----------------------------- | :------ | :----------- | :----------- |
 | Instanz deaktivieren           | boolean | false        | Instanz temporär deaktivieren |
 |                                |         |              | |
-| Verbindugstyp                  | integer | 0            | Auswahl der Art der Verbindung (**OAuth** oder **Developer**) |
+| Verbindungstyp                 | integer | 0            | Auswahl der Art der Verbindung: **Symcon Connect** (1), **Entwicklerschlüssel – Benutzer/Passwort** (2), **Entwicklerschlüssel – Anmeldung im Browser** (3) |
 |                                |         |              | |
-| - nur bei _Developer_ -        |         |              | |
+| - nur bei _Entwicklerschlüssel_ - |      |              | |
 | Client-ID                      | string  |              | Miele@Home API-Zugangsdaten: Client-ID |
 | Client-Secret                  | string  |              | Miele@Home API-Zugangsdaten: Client-Secret |
+| - nur bei _Benutzer/Passwort_ - |        |              | |
+| Benutzer                       | string  |              | Miele@Home-Konto: E-Mail |
+| Passwort                       | string  |              | Miele@Home-Konto: Passwort |
+| VG-Auswahl                     | string  |              | Land des Miele@Home-Kontos |
 | Sprache                        | string  |              | Sprache von Text-Ausgaben der API und der Ereignisse (Event-API) |
 |                                |         |              | |
 | Event-API benutzen             | boolean | true         | Ereignisse von Miele über eine SSE-Client-Instanz empfangen _[2]_ |
@@ -218,7 +228,7 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 
 | Bezeichnung           | Beschreibung |
 | :-------------------- | :----------- |
-| Miele@Home Anmeldung  | Anmeldung bei Miele (bei _Developer_ nur mit aktivem IP-Symcon Connect) |
+| Miele@Home Anmeldung  | Anmeldung bei Miele (bei _Developer_ nur mit aktivem Symcon Connect) |
 | Zugang prüfen         | Prüft, ob die Angaben korrekt sind |
 | Experten-Bereich      | Token löschen, Modul-Informationen, Ressourcenverbrauch |
 | Modul-Aktivitäten     | die letzten Ereignisse (Token-Erneuerung, jeder Statuswechsel des SSE-IO und die Reaktion darauf) |

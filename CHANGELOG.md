@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 3.1 @ 20.12.2026 13:52
+  - Neu: Entwickler-Schlüssel wieder mit Anmeldung über Benutzername und Passwort wie bis v2.15 (Miele lässt sie wieder zu), ohne Symcon Connect; die mit v2.16 eingeführte Anmeldung im Browser bleibt als eigener Verbindungstyp erhalten
+    - Verbindungstyp „Entwickler-Schlüssel (Benutzer/Passwort)“ hat wieder den bisherigen Wert, ein Update direkt von v2.15 oder älter braucht keine Umstellung
+    - Instanzen, die mit v2.16 bis v3.0 im Browser angemeldet wurden, werden beim Update auf „Entwickler-Schlüssel (Anmeldung im Browser)“ umgestellt
+    - wer von v2.16 bis v3.0 auf Benutzer/Passwort wechseln möchte: Verbindungstyp umstellen und Benutzer, Passwort und VG-Auswahl eintragen
+  - Änderung: „IP-Symcon Connect“ heißt jetzt „Symcon Connect“
+
 - 3.0 @ 20.12.2026 13:33
   - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
     - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich
