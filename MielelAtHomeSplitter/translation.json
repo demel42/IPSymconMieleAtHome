@@ -55,7 +55,8 @@
 			"Switzerland": "Schweiz",
 
 			"Communication": "Kommunikation",
-			"Use Event API (uses an SSO client instance)": "Event-API benutzen (verwendet eine SSO-Client-Instanz)",
+			"Use Event API (uses an SSE client instance)": "Event-API benutzen (verwendet eine SSE-Client-Instanz)",
+			"Event API is enabled, but no SSE client is connected - please connect one in the console via \"Change parent instance\"": "Event-API ist eingeschaltet, aber kein SSE-Client verbunden – bitte in der Konsole über „Übergeordnete Instanz ändern“ verbinden",
 			"Behavior of HTTP requests at the technical level": "Verhalten von HTTP-Anfragen auf technischer Ebene",
 			"Timeout of an HTTP call": "Timeout eines HTTP-Aufrufs",
 			"Seconds": "Sekunden",

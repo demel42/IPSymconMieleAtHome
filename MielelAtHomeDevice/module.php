@@ -6,7 +6,7 @@ require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 require_once __DIR__ . '/../libs/images.php';
 
-class MieleAtHomeDevice extends IPSModule
+class MieleAtHomeDevice extends IPSModuleStrict
 {
     use MieleAtHome\StubsCommonLib;
     use MieleAtHomeLocalLib;
@@ -16,7 +16,7 @@ class MieleAtHomeDevice extends IPSModule
 
     private $VarProf_Programs;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -30,7 +30,7 @@ class MieleAtHomeDevice extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -59,14 +59,17 @@ class MieleAtHomeDevice extends IPSModule
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('programs', json_encode([]));
 
-        $this->ConnectParent('{996743FB-1712-47A3-9174-858A08A13523}');
-
         $this->RegisterTimer('UpdateData', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateData", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Destroy()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{996743FB-1712-47A3-9174-858A08A13523}"]}';
+    }
+
+    public function Destroy(): void
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
             $idents = [
@@ -81,7 +84,7 @@ class MieleAtHomeDevice extends IPSModule
         parent::Destroy();
     }
 
-    private function getDeviceOptions($deviceId)
+    private function getDeviceOptions($deviceId): array
     {
         $opts = [
             'program_name'                  => false,
@@ -332,7 +335,7 @@ class MieleAtHomeDevice extends IPSModule
         return $opts;
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -344,7 +347,7 @@ class MieleAtHomeDevice extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($tstamp, $senderID, $message, $data)
+    public function MessageSink(int $tstamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($tstamp, $senderID, $message, $data);
 
@@ -355,7 +358,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function CheckModuleUpdate(array $oldInfo, array $newInfo)
+    private function CheckModuleUpdate(array $oldInfo, array $newInfo): array
     {
         $r = [];
 
@@ -402,7 +405,7 @@ class MieleAtHomeDevice extends IPSModule
         return $r;
     }
 
-    private function CompleteModuleUpdate(array $oldInfo, array $newInfo)
+    private function CompleteModuleUpdate(array $oldInfo, array $newInfo): string
     {
         if ($this->version2num($oldInfo) < $this->version2num('1.30')) {
             if (IPS_VariableProfileExists('MieleAtHome.Status')) {
@@ -456,7 +459,7 @@ class MieleAtHomeDevice extends IPSModule
         return '';
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -474,7 +477,7 @@ class MieleAtHomeDevice extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -856,21 +859,25 @@ class MieleAtHomeDevice extends IPSModule
         $this->MaintainTimer('UpdateData', $msec);
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
+        if ($jdata == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
+            return '';
+        }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
         $event = $this->GetArrayElem($jdata, 'Event', '');
-        $data = $this->GetArrayElem($jdata, 'Data', '');
+        $data = $this->GetArrayElem($jdata, 'Buffer', '');
         $jdata = @json_decode((string) $data, true);
         if (is_array($jdata) == false) {
             $this->SendDebug(__FUNCTION__, 'invalid/empty data => skip', 0);
-            return;
+            return '';
         }
         $fabNumber = $this->ReadPropertyString('fabNumber');
         if (isset($jdata[$fabNumber])) {
@@ -883,9 +890,11 @@ class MieleAtHomeDevice extends IPSModule
                 $this->SendDebug(__FUNCTION__, 'unevaluated event=' . $event, 0);
             }
         }
+
+        return '';
     }
 
-    private function DecodeDevice($source, $jdata)
+    private function DecodeDevice($source, $jdata): void
     {
         $this->SendDebug(__FUNCTION__, 'source=' . $source . ', jdata=' . print_r($jdata, true), 0);
 
@@ -1291,7 +1300,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function DecodeFillingLevels($source, $fillingLevels)
+    private function DecodeFillingLevels($source, $fillingLevels): void
     {
         $this->SendDebug(__FUNCTION__, 'source=' . $source . ', fillingLevels=' . print_r($fillingLevels, true), 0);
 
@@ -1382,7 +1391,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function DecodeActions($source, $actions)
+    private function DecodeActions($source, $actions): void
     {
         $this->SendDebug(__FUNCTION__, 'source=' . $source . ', actions=' . print_r($actions, true), 0);
 
@@ -1557,7 +1566,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function UpdateData()
+    private function UpdateData(): void
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -1585,7 +1594,7 @@ class MieleAtHomeDevice extends IPSModule
             'Function' => 'GetDeviceStatus',
             'Ident'    => $fabNumber
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
         $jdata = @json_decode((string) $data, true);
         if (is_array($jdata)) {
             $this->DecodeDevice('Update', $jdata);
@@ -1615,7 +1624,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function UpdateVarProfileAssociations(string $ident, ?array $associations = null)
+    private function UpdateVarProfileAssociations(string $ident, ?array $associations = null): void
     {
         // bei Darstellungen werden die Profile der Instanz nicht gepflegt
         if ($this->UsePresentation() || IPS_VariableProfileExists($ident) == false) {
@@ -1643,7 +1652,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function SetupPrograms($programs)
+    private function SetupPrograms($programs): void
     {
         $list = [];
         foreach ($programs as $program) {
@@ -2017,7 +2026,7 @@ class MieleAtHomeDevice extends IPSModule
             'Ident'    => $fabNumber,
             'Action'   => $action
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
 
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
         $jdata = @json_decode((string) $data, true);
@@ -2250,7 +2259,7 @@ class MieleAtHomeDevice extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -2283,7 +2292,7 @@ class MieleAtHomeDevice extends IPSModule
                         $min = floor($sec / 60);
                     }
                     if ($hour > 0 || $min > 0) {
-                        $r = $this->SetStarttime($hour, $min);
+                        $r = $this->SetStarttime((int) $hour, (int) $min);
                         if ($r) {
                             $this->SetValue($ident, $value);
                         }
@@ -2409,7 +2418,7 @@ class MieleAtHomeDevice extends IPSModule
         }
     }
 
-    private function setEnabledActions($actions)
+    private function setEnabledActions($actions): void
     {
         $this->SetBuffer('EnabledActions', json_encode($actions));
     }
@@ -2439,7 +2448,7 @@ class MieleAtHomeDevice extends IPSModule
             'Function' => 'GetDeviceFillingLevels',
             'Ident'    => $fabNumber
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
         $fillingLevels = @json_decode((string) $data, true);
         return $fillingLevels;
     }
@@ -2462,7 +2471,7 @@ class MieleAtHomeDevice extends IPSModule
             'Function' => 'GetDeviceActions',
             'Ident'    => $fabNumber
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
         $actions = @json_decode((string) $data, true);
         return $actions;
     }
@@ -2495,7 +2504,7 @@ class MieleAtHomeDevice extends IPSModule
             'Function' => 'GetDevicePrograms',
             'Ident'    => $fabNumber
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
         if ($data == '') {
             return false;
         }
@@ -2555,7 +2564,7 @@ class MieleAtHomeDevice extends IPSModule
             'Ident'     => $fabNumber,
             'Program'   => $program
         ];
-        $data = $this->SendDataToParent(json_encode($SendData));
+        $data = $this->CommonSendDataToParent($SendData);
 
         $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
         $jdata = @json_decode((string) $data, true);
@@ -2570,7 +2579,7 @@ class MieleAtHomeDevice extends IPSModule
         return $st;
     }
 
-    private function setRemoteEnable($remoteEnable)
+    private function setRemoteEnable($remoteEnable): void
     {
         $this->SetBuffer('RemoteEnable', json_encode($remoteEnable));
     }

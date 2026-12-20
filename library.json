@@ -4,9 +4,9 @@
 	"name": "Miele@Home",
 	"url": "https://github.com/demel42/IPSymconMieleAtHome",
 	"compatibility": {
-		"version": "8.0"
+		"version": "8.2"
 	},
-	"version": "2.16",
-	"build": 289,
-	"date": 1797602461
+	"version": "3.0",
+	"build": 290,
+	"date": 1797769990
 }

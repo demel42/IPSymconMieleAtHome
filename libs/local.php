@@ -136,7 +136,7 @@ trait MieleAtHomeLocalLib
     public static $OPERATIONMODE_HOLIDAY = 3;
 
     // Definition der eigenen (statischen) Variablenprofile; false, wenn unbekannt
-    private function ModuleVarProfile(string $ident)
+    private function ModuleVarProfile(string $ident): false|array
     {
         switch ($ident) {
             case 'MieleAtHome.YesNo':
@@ -424,7 +424,7 @@ trait MieleAtHomeLocalLib
     }
 
     // Namen der eigenen (statischen) Variablenprofile
-    private function ModuleVarProfileNames()
+    private function ModuleVarProfileNames(): array
     {
         return [
             'MieleAtHome.YesNo',
@@ -447,7 +447,7 @@ trait MieleAtHomeLocalLib
         ];
     }
 
-    private function InstallVarProfiles(bool $reInstall = false)
+    private function InstallVarProfiles(bool $reInstall = false): void
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
@@ -461,7 +461,7 @@ trait MieleAtHomeLocalLib
     }
 
     // Namen der Variablenprofile je Instanz (nur Device)
-    private function InstanceVarProfileNames()
+    private function InstanceVarProfileNames(): array
     {
         return [
             $this->VarProf_Programs,
@@ -469,7 +469,7 @@ trait MieleAtHomeLocalLib
     }
 
     // Variablenprofile je Instanz (Auswahl der Programme); nur ohne Darstellungen
-    private function InstallInstanceVarProfiles()
+    private function InstallInstanceVarProfiles(): void
     {
         $this->CreateVarProfile($this->VarProf_Programs, VARIABLETYPE_INTEGER, '', 0, 0, 0, 0, '', [['Wert' => 0, 'Name' => '-']], false);
     }
@@ -499,7 +499,7 @@ trait MieleAtHomeLocalLib
 
     // modulspezifische Darstellung; null = keine eigene Regel
     // Profile von Variablen, deren Aktion je nach Gerätezustand verfügbar ist (Wert 0 = undefiniert)
-    private function UndefActionProfiles()
+    private function UndefActionProfiles(): array
     {
         return [
             'MieleAtHome.Action',

@@ -6,13 +6,13 @@ require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 require_once __DIR__ . '/../libs/images.php';
 
-class MieleAtHomeConfig extends IPSModule
+class MieleAtHomeConfig extends IPSModuleStrict
 {
     use MieleAtHome\StubsCommonLib;
     use MieleAtHomeLocalLib;
     use MieleAtHomeImagesLib;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -24,7 +24,7 @@ class MieleAtHomeConfig extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -35,11 +35,14 @@ class MieleAtHomeConfig extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
         $this->RegisterAttributeString('DataCache', json_encode([]));
-
-        $this->ConnectParent('{996743FB-1712-47A3-9174-858A08A13523}');
     }
 
-    public function ApplyChanges()
+    public function GetCompatibleParents(): string
+    {
+        return '{"type": "connect", "moduleIDs": ["{996743FB-1712-47A3-9174-858A08A13523}"]}';
+    }
+
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -69,7 +72,7 @@ class MieleAtHomeConfig extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
     }
 
-    private function getConfiguratorValues()
+    private function getConfiguratorValues(): array
     {
         $entries = [];
 
@@ -100,7 +103,7 @@ class MieleAtHomeConfig extends IPSModule
                 'CallerID' => $this->InstanceID,
                 'Function' => 'GetDevices'
             ];
-            $data = $this->SendDataToParent(json_encode($SendData));
+            $data = $this->CommonSendDataToParent($SendData);
             $devices = @json_decode((string) $data, true);
             $this->SendDebug(__FUNCTION__, 'devices=' . print_r($devices, true), 0);
             if (is_array($devices)) {
@@ -290,7 +293,7 @@ class MieleAtHomeConfig extends IPSModule
         return $formActions;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->CommonRequestAction($ident, $value)) {
             return;

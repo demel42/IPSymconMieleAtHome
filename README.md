@@ -1,6 +1,6 @@
 # IPSymconMieleAtHome
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -26,9 +26,11 @@ Mit diesem Modul können diese Daten, passend zu den Gerätetypen, in IP-Symcon 
 
 ## 2. Voraussetzungen
 
- - Symcon ab Version 8.0
+ - Symcon ab Version 8.2
  - Miele@Home-Account
  - entweder IP-Symcon Connect oder Zugangsdaten zu Miele@Home-third-party-API
+
+Hinweis: Die Statusvariablen werden ausschließlich vom Modul beschrieben; ein `SetValue()` aus eigenen Skripten auf diese Variablen ist nicht möglich (ab Version 3.0).
 
 ## 3. Installation
 
@@ -194,7 +196,7 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 | Client-Secret                  | string  |              | Miele@Home API-Zugangsdaten: Client-Secret |
 | Sprache                        | string  |              | Sprache von Text-Ausgaben der API und der Ereignisse (Event-API) |
 |                                |         |              | |
-| Event-API benutzen             | boolean | true         | Ereignisse von Miele über eine SSE-Client-Instanz empfangen |
+| Event-API benutzen             | boolean | true         | Ereignisse von Miele über eine SSE-Client-Instanz empfangen _[2]_ |
 |                                |         |              | |
 |                                |         |              | Behandlung von Kommunikationsfehlern _[1]_ |
 | Timeout eines Abrufs           | integer | 15           | - Timeout eines HTTP-Aufrufs in Sekunden |
@@ -207,7 +209,9 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 
 _[1]_: als Kommunikationsfehler werden die Abrufe definiert, bei der es keine qualifizierte Reaktion der Gegenseite gibt (also einen HTTP-Code).<br>
 Achtung: die maximale Wartezeit in Sekunden berechnet sich wie folgt: ((*Timeout* + *Verzögerung*) * *Anzahl*) + 1 => solange ist der Thread der Instanz maximal blockiert!
-Ein Hinweis: diese Angabe betreffen nur die Kommunikation durch das Splitter-Modul. Der als IO verwendete SSE-Client ist Bestandteil von Symcon und kann nicht geändert werden. 
+Ein Hinweis: diese Angabe betreffen nur die Kommunikation durch das Splitter-Modul. Der als IO verwendete SSE-Client ist Bestandteil von Symcon und kann nicht geändert werden.
+
+_[2]_: beim Anlegen des Splitters schlägt die Konsole den SSE-Client vor bzw. legt ihn an. Wird die Event-API erst später eingeschaltet, weist das Konfigurationsformular darauf hin, dass noch kein SSE-Client verbunden ist; die Verbindung wird dann in der Konsole über „Übergeordnete Instanz ändern“ hergestellt. Beim Ausschalten wird die Verbindung zum SSE-Client getrennt. 
 Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz zu "reparieren": geht der SSE-Client auf Fehler, wird ein abgelaufener (bzw. bald ablaufender) Token sofort erneuert; ist der Token noch gültig, bekommt der IO zunächst 5 Minuten Zeit, sich selbst neu zu verbinden, danach wird er mit neuem Token neu aufgesetzt (bei weiterem Fehler mit wachsendem Abstand bis zu 60 Minuten).
 
 #### Schaltflächen

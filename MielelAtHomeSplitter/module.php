@@ -6,7 +6,7 @@ require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 require_once __DIR__ . '/../libs/images.php';
 
-class MieleAtHomeSplitter extends IPSModule
+class MieleAtHomeSplitter extends IPSModuleStrict
 {
     use MieleAtHome\StubsCommonLib;
     use MieleAtHomeLocalLib;
@@ -33,7 +33,7 @@ class MieleAtHomeSplitter extends IPSModule
         return $semaphoreTM;
     }
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -46,7 +46,7 @@ class MieleAtHomeSplitter extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -84,16 +84,34 @@ class MieleAtHomeSplitter extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Destroy()
+    // der SSE-Client wird nur bei Nutzung der Event-API benötigt; je Splitter ein eigener (Token im Header)
+    public function GetCompatibleParents(): string
+    {
+        if ($this->ReadPropertyBoolean('use_event_api')) {
+            return '{"type": "require", "moduleIDs": ["{2FADB4B7-FDAB-3C64-3E2C-068A4809849A}"]}';
+        }
+        return '{}';
+    }
+
+    private function IsEventApiParentMissing(): bool
+    {
+        if ($this->ReadPropertyBoolean('use_event_api') == false) {
+            return false;
+        }
+        $cID = $this->GetConnectionID();
+        return IPS_InstanceExists($cID) == false || IPS_GetInstance($cID)['ModuleInfo']['ModuleID'] != '{2FADB4B7-FDAB-3C64-3E2C-068A4809849A}';
+    }
+
+    public function Destroy(): void
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
-            $this->CleanupHook();
-            $this->CleanupOAuth();
+            $this->CommonCleanupHook();
+            $this->CommonCleanupOAuth();
         }
         parent::Destroy();
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -103,7 +121,7 @@ class MieleAtHomeSplitter extends IPSModule
             if ($module_disable == false && in_array($this->GetStatus(), $invalid_states) == false) {
                 $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
                 if ($oauth_type == self::$CONNECTION_OAUTH) {
-                    $this->RegisterOAuth($this->oauthIdentifer);
+                    $this->CommonRegisterOAuth($this->oauthIdentifer);
                 }
                 $this->MaintainHook($oauth_type == self::$CONNECTION_DEVELOPER);
                 $this->SetRefreshTimer();
@@ -149,7 +167,7 @@ class MieleAtHomeSplitter extends IPSModule
     // - Token abgelaufen bzw. läuft bald ab: sofort erneuern (setzt den IO mit dem neuen Token neu auf)
     // - Token noch gültig: dem IO zunächst 5 Minuten für den eigenen Reconnect lassen
     // - IO weiterhin im Fehler: Token erneuern und IO neu aufsetzen, dann mit wachsendem Abstand (bis 60 Minuten) wiederholen
-    private function ParentCheck()
+    private function ParentCheck(): void
     {
         $this->MaintainTimer('ParentCheck', 0);
 
@@ -200,7 +218,7 @@ class MieleAtHomeSplitter extends IPSModule
     }
 
     // IO kurz inaktiv und wieder aktiv setzen, damit er sich mit der aktuellen Konfiguration neu verbindet
-    private function RestartParent()
+    private function RestartParent(): void
     {
         $cID = $this->GetConnectionID();
         if (IPS_InstanceExists($cID) == false) {
@@ -215,7 +233,7 @@ class MieleAtHomeSplitter extends IPSModule
         }
     }
 
-    public function GetConfigurationForParent()
+    public function GetConfigurationForParent(): string
     {
         $headers = [
             [
@@ -253,7 +271,7 @@ class MieleAtHomeSplitter extends IPSModule
 
     // bei jeder Änderung des access_token muss dieser im SSE-Client als Header gesetzt werden
     // Rücksprache mit NT per Mail am 07.11.2023
-    private function UpdateConfigurationForParent()
+    private function UpdateConfigurationForParent(): void
     {
         $cID = $this->GetConnectionID();
         if (IPS_InstanceExists($cID) == false) {
@@ -272,7 +290,7 @@ class MieleAtHomeSplitter extends IPSModule
         }
     }
 
-    private function CheckModuleConfiguration()
+    private function CheckModuleConfiguration(): array
     {
         $r = [];
 
@@ -301,7 +319,7 @@ class MieleAtHomeSplitter extends IPSModule
         return $r;
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -348,7 +366,10 @@ class MieleAtHomeSplitter extends IPSModule
 
         $use_event_api = $this->ReadPropertyBoolean('use_event_api');
         if ($use_event_api) {
-            $this->ConnectParent('{2FADB4B7-FDAB-3C64-3E2C-068A4809849A}');
+            // IPSModuleStrict: kein ConnectParent(), die Konsole schlägt den SSE-Client über GetCompatibleParents() vor
+            if ($this->IsEventApiParentMissing()) {
+                $this->SendDebug(__FUNCTION__, 'event api enabled, but no SSE client connected', 0);
+            }
         } else {
             $cID = $this->GetConnectionID();
             if (IPS_InstanceExists($cID)) {
@@ -397,13 +418,13 @@ class MieleAtHomeSplitter extends IPSModule
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
             if ($oauth_type == self::$CONNECTION_OAUTH) {
-                $this->RegisterOAuth($this->oauthIdentifer);
+                $this->CommonRegisterOAuth($this->oauthIdentifer);
             }
             $this->SetRefreshTimer();
         }
     }
 
-    private function SetRefreshTimer()
+    private function SetRefreshTimer(): void
     {
         $msec = 0;
 
@@ -443,7 +464,7 @@ class MieleAtHomeSplitter extends IPSModule
         return $refresh_token;
     }
 
-    private function SetRefreshToken($refresh_token = '')
+    private function SetRefreshToken($refresh_token = ''): void
     {
         $jtoken = [
             'tstamp'        => time(),
@@ -489,13 +510,13 @@ class MieleAtHomeSplitter extends IPSModule
         return $access_token;
     }
 
-    private function RenewToken()
+    private function RenewToken(): void
     {
         $this->SendDebug(__FUNCTION__, '', 0);
         $this->GetApiAccessToken(true);
     }
 
-    private function SetAccessToken($access_token = '', $expiration = 0)
+    private function SetAccessToken($access_token = '', $expiration = 0): void
     {
         $jtoken = [
             'tstamp'       => time(),
@@ -535,21 +556,21 @@ class MieleAtHomeSplitter extends IPSModule
         return $url;
     }
 
-    private function GetHookIdent()
+    private function GetHookIdent(): string
     {
         return $this->ReadPropertyString('hook');
     }
 
     // registriert den WebHook der Instanz bzw. meldet ihn ab; ein zuvor registrierter, inzwischen geänderter Hook wird abgemeldet
-    private function MaintainHook(bool $active)
+    private function MaintainHook(bool $active): void
     {
         $old_hook = $this->ReadAttributeString('RegisteredHook');
         $hook = $active ? $this->GetHookIdent() : '';
         if ($old_hook != '' && $old_hook != $hook) {
-            $this->UnregisterHook($old_hook);
+            $this->CommonUnregisterHook($old_hook);
         }
         if ($hook != '' && $this->HookIsUsed($hook) == false) {
-            $this->RegisterHook($hook);
+            $this->CommonRegisterHook($hook);
         } else {
             $hook = '';
         }
@@ -562,7 +583,7 @@ class MieleAtHomeSplitter extends IPSModule
     }
 
     // Rückmeldung der Anmeldung bei Miele (nur Developer-Zugang)
-    protected function ProcessHookData()
+    protected function ProcessHookData(): void
     {
         $this->SendDebug(__FUNCTION__, '_GET=' . $this->MaskSecrets($_GET, [], ['code', 'state', 'session_state']), 0);
 
@@ -596,12 +617,12 @@ class MieleAtHomeSplitter extends IPSModule
 
     // ist noch ein gültiger Access-Token vorhanden, ändert ein fehlgeschlagener Login den Status nicht
     // (z.B. ein zweiter, parallel eintreffender Callback durch eine Link-Vorschau des Browsers)
-    private function HasValidAccessToken()
+    private function HasValidAccessToken(): bool
     {
         return $this->GetAccessTokenExpiration() > time() && $this->GetRefreshToken() != '';
     }
 
-    private function DeveloperLogin(array $data)
+    private function DeveloperLogin(array $data): bool
     {
         $code = (string) ($data['code'] ?? '');
         if ($code == '') {
@@ -650,7 +671,7 @@ class MieleAtHomeSplitter extends IPSModule
         return true;
     }
 
-    protected function ProcessOAuthData()
+    protected function ProcessOAuthData(): void
     {
         if (isset($_GET['code']) == false) {
             $this->SendDebug(__FUNCTION__, '"code" missing, _GET=' . $this->MaskSecrets($_GET), 0);
@@ -671,7 +692,7 @@ class MieleAtHomeSplitter extends IPSModule
             $this->SetRefreshToken('');
             $this->SetAccessToken('');
             $this->MaintainStatus(self::$IS_NOLOGIN);
-            return false;
+            return;
         }
 
         $access_token = $jdata['access_token'];
@@ -763,7 +784,7 @@ class MieleAtHomeSplitter extends IPSModule
                 $statuscode = self::$IS_UNAUTHORIZED;
                 $err = 'got http-code ' . $httpcode . ' (unauthorized)';
             } elseif ($httpcode == 403) {
-                $statuscode = self::$IS_FORBIDDEN;
+                $statuscode = self::$IS_UNAUTHORIZED;
                 $err = 'got http-code ' . $httpcode . ' (forbidden)';
             } elseif ($httpcode >= 500 && $httpcode <= 599) {
                 $statuscode = self::$IS_SERVERERROR;
@@ -1000,7 +1021,12 @@ class MieleAtHomeSplitter extends IPSModule
                 [
                     'type'    => 'CheckBox',
                     'name'    => 'use_event_api',
-                    'caption' => 'Use Event API (uses an SSO client instance)'
+                    'caption' => 'Use Event API (uses an SSE client instance)'
+                ],
+                [
+                    'type'    => 'Label',
+                    'visible' => $this->IsEventApiParentMissing(),
+                    'caption' => 'Event API is enabled, but no SSE client is connected - please connect one in the console via "Change parent instance"',
                 ],
                 [
                     'type'    => 'Label',
@@ -1113,7 +1139,7 @@ class MieleAtHomeSplitter extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -1129,7 +1155,7 @@ class MieleAtHomeSplitter extends IPSModule
         }
     }
 
-    private function TestAccess()
+    private function TestAccess(): void
     {
         if ($this->GetStatus() == IS_INACTIVE) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
@@ -1193,37 +1219,48 @@ class MieleAtHomeSplitter extends IPSModule
             'Buffer' => $buf
         ];
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($data, true), 0);
-        $this->SendDataToChildren(json_encode($data));
+        $this->CommonSendDataToChildren($data);
     }
 
-    public function ReceiveData($data)
+    public function ReceiveData(string $data): string
     {
         if ($this->CheckStatus() == self::$STATUS_INVALID) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
+        if ($jdata == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
+            return '';
+        }
         $this->SendDebug(__FUNCTION__, 'data=' . print_r($jdata, true), 0);
         if (isset($jdata['Event'], $jdata['Data']) && in_array($jdata['Event'], ['devices', 'actions'])) {
             $ndata = [
                 'DataID' => '{40C8346D-9284-1D83-67C7-F9B46EF28C05}',
                 'Event'  => $jdata['Event'],
-                'Data'   => $jdata['Data'],
+                'Buffer' => $jdata['Data'],
             ];
             $this->SendDebug(__FUNCTION__, 'ndata=' . print_r($ndata, true), 0);
-            $this->SendDataToChildren(json_encode($ndata));
+            $this->CommonSendDataToChildren($ndata);
         }
+
+        return '';
     }
 
-    public function ForwardData($data)
+    public function ForwardData(string $data): string
+    {
+        return $this->DataFlowEncodeResult($this->ProcessForwardData($data));
+    }
+
+    private function ProcessForwardData(string $data): string
     {
         if ($this->GetStatus() == IS_INACTIVE) {
             $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
-            return false;
+            return '';
         }
 
-        $jdata = @json_decode($data, true);
+        $jdata = $this->DataFlowDecode($data);
         if ($jdata == false) {
             $this->SendDebug(__FUNCTION__, 'invalid data => skip', 0);
             return '';

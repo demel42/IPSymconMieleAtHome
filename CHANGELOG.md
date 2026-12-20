@@ -1,5 +1,18 @@
 # Versions-Historie
 
+- 3.0 @ 20.12.2026 13:33
+  - Änderung: Umstellung auf die Basisklasse `IPSModuleStrict`
+    - die Statusvariablen sind schreibgeschützt, `SetValue()` aus eigenen Skripten ist nicht mehr möglich
+    - WebHook und OAuth werden direkt bei Symcon registriert; die bisherigen Einträge in der WebHook- bzw. OAuth-Control werden automatisch entfernt
+    - die übergeordnete Instanz wird beim Anlegen über die Konsole vorgeschlagen
+    - Event-API: der SSE-Client wird nicht mehr vom Modul verbunden; ist er bei eingeschalteter Event-API nicht verbunden, weist das Konfigurationsformular darauf hin
+  - Fix: Fehlerbehandlung bei HTTP-Code 403 (forbidden)
+  - Änderung: Mindestversion Symcon 8.2
+  - interne Änderungen
+  - update submodule CommonStubs
+    - Unterstützung von `IPSModuleStrict`
+    - Hilfsfunktionen für den Datenfluss (HEX-Kodierung bei `IPSModuleStrict`)
+
 - 2.16 @ 18.12.2026 15:01
   - Fix: Zugang mit Entwicklerschlüssel: Miele unterstützt die Anmeldung mit Benutzername/Passwort nicht mehr; die Anmeldung erfolgt nun über den Browser (Schaltfläche „Miele@Home Anmeldung“, benötigt IP-Symcon Connect), Token über den neuen Anmeldeserver von Miele; Rückmeldung über den WebHook _/hook/MieleAtHomeSplitter_ (Property `hook`, per Script änderbar). Nach dem Update ist eine erneute Anmeldung erforderlich
   - Änderung: Felder Benutzer, Passwort und VG-Auswahl entfernt
