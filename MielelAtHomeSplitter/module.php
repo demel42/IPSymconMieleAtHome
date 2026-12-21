@@ -325,7 +325,17 @@ class MieleAtHomeSplitter extends IPSModuleStrict
     {
         $r = [];
 
+        $language = $this->ReadPropertyString('language');
+        if ($language == '') {
+            $this->SendDebug(__FUNCTION__, '"language" is needed', 0);
+            $r[] = $this->Translate('Language must be specified');
+        }
+
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
+        if ($oauth_type == self::$CONNECTION_UNDEFINED) {
+            $this->SendDebug(__FUNCTION__, '"OAuth_Type" is needed', 0);
+            $r[] = $this->Translate('Connection type must be selected');
+        }
         if ($oauth_type == self::$CONNECTION_DEVELOPER) {
             $userid = $this->ReadPropertyString('userid');
             if ($userid == '') {
@@ -336,6 +346,11 @@ class MieleAtHomeSplitter extends IPSModuleStrict
             if ($password == '') {
                 $this->SendDebug(__FUNCTION__, '"password" is needed', 0);
                 $r[] = $this->Translate('Password must be specified');
+            }
+            $vg_selector = $this->ReadPropertyString('vg_selector');
+            if ($vg_selector == '') {
+                $this->SendDebug(__FUNCTION__, '"vg_selector" is needed', 0);
+                $r[] = $this->Translate('VG-Selector must be specified');
             }
         }
         if ($oauth_type == self::$CONNECTION_DEVELOPER_BROWSER) {
@@ -1023,6 +1038,10 @@ class MieleAtHomeSplitter extends IPSModuleStrict
             'type'    => 'Select',
             'options' => [
                 [
+                    'caption' => $this->Translate('Please select'),
+                    'value'   => ''
+                ],
+                [
                     'caption' => $this->Translate('England'),
                     'value'   => 'en'
                 ],
@@ -1096,13 +1115,10 @@ class MieleAtHomeSplitter extends IPSModuleStrict
                         [
                             'name'    => 'client_id',
                             'type'    => 'ValidationTextBox',
-                            'caption' => 'Client-ID'
+                            'caption' => 'Client-ID',
+                            'width'   => '360px',
                         ],
-                        [
-                            'name'    => 'client_secret',
-                            'type'    => 'PasswordTextBox',
-                            'caption' => 'Client-Secret'
-                        ],
+                        $this->GetSecretFormItem('client_secret', 'Client-Secret', ['width' => '360px']),
                         [
                             'type'    => 'Label',
                             'caption' => 'After saving, push "Login at Miele@Home" in the action part, select the country, log in with your Miele@Home account and select the devices to be shared.'
@@ -1126,16 +1142,17 @@ class MieleAtHomeSplitter extends IPSModuleStrict
                         [
                             'name'    => 'userid',
                             'type'    => 'ValidationTextBox',
-                            'caption' => 'User-ID (email)'
+                            'caption' => 'User-ID (email)',
+                            'width'   => '360px',
                         ],
-                        [
-                            'name'    => 'password',
-                            'type'    => 'PasswordTextBox',
-                            'caption' => 'Password'
-                        ],
+                        $this->GetSecretFormItem('password', 'Password', ['width' => '360px']),
                         [
                             'type'    => 'Select',
                             'options' => [
+                                [
+                                    'caption' => $this->Translate('Please select'),
+                                    'value'   => ''
+                                ],
                                 [
                                     'caption' => $this->Translate('England'),
                                     'value'   => 'en-GB'
@@ -1175,13 +1192,10 @@ class MieleAtHomeSplitter extends IPSModuleStrict
                         [
                             'name'    => 'client_id',
                             'type'    => 'ValidationTextBox',
-                            'caption' => 'Client-ID'
+                            'caption' => 'Client-ID',
+                            'width'   => '360px',
                         ],
-                        [
-                            'name'    => 'client_secret',
-                            'type'    => 'PasswordTextBox',
-                            'caption' => 'Client-Secret'
-                        ],
+                        $this->GetSecretFormItem('client_secret', 'Client-Secret', ['width' => '360px']),
                     ],
                     'caption' => 'Miele@Home Access-Details',
                 ];

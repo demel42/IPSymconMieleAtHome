@@ -1,5 +1,14 @@
 # Versions-Historie
 
+- 3.1.1 @ 21.12.2026 10:04
+  - Änderung: Konfigurationsformular
+    - Client-Secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar
+    - Felder für Zugangsdaten etwas breiter
+    - Spracheinstellung und VG-Auswahl (bei Benutzer/Passwort) müssen ausgewählt werden; bisher leere Einträge wurden als ungültiger Wert angezeigt, jetzt mit „Bitte auswählen“ und Meldung in der Konfigurationsprüfung
+    - fehlender Verbindungstyp wird in der Konfigurationsprüfung gemeldet
+  - update submodule CommonStubs
+    - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
+
 - 3.1 @ 20.12.2026 13:52
   - Neu: Entwickler-Schlüssel wieder mit Anmeldung über Benutzername und Passwort wie bis v2.15 (Miele lässt sie wieder zu), ohne Symcon Connect; die mit v2.16 eingeführte Anmeldung im Browser bleibt als eigener Verbindungstyp erhalten
     - Verbindungstyp „Entwickler-Schlüssel (Benutzer/Passwort)“ hat wieder den bisherigen Wert, ein Update direkt von v2.15 oder älter braucht keine Umstellung

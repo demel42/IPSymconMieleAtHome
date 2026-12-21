@@ -199,12 +199,12 @@ setzt die Betriebsart *mode*, sofern das Gerät diese aktuell anbietet (Werte si
 |                                |         |              | |
 | - nur bei _Entwicklerschlüssel_ - |      |              | |
 | Client-ID                      | string  |              | Miele@Home API-Zugangsdaten: Client-ID |
-| Client-Secret                  | string  |              | Miele@Home API-Zugangsdaten: Client-Secret |
+| Client-Secret                  | string  |              | Miele@Home API-Zugangsdaten: Client-Secret (verdeckt, mit _einblenden_ lesbar) |
 | - nur bei _Benutzer/Passwort_ - |        |              | |
 | Benutzer                       | string  |              | Miele@Home-Konto: E-Mail |
-| Passwort                       | string  |              | Miele@Home-Konto: Passwort |
-| VG-Auswahl                     | string  |              | Land des Miele@Home-Kontos |
-| Sprache                        | string  |              | Sprache von Text-Ausgaben der API und der Ereignisse (Event-API) |
+| Passwort                       | string  |              | Miele@Home-Konto: Passwort (verdeckt, mit _einblenden_ lesbar) |
+| VG-Auswahl                     | string  |              | Land des Miele@Home-Kontos; muss ausgewählt werden |
+| Sprache                        | string  |              | Sprache von Text-Ausgaben der API und der Ereignisse (Event-API); muss ausgewählt werden |
 |                                |         |              | |
 | Event-API benutzen             | boolean | true         | Ereignisse von Miele über eine SSE-Client-Instanz empfangen _[2]_ |
 |                                |         |              | |

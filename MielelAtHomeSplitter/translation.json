@@ -34,6 +34,9 @@
 			"VG-Selector": "VG-Auswahl",
 			"Username must be specified": "Benutzername muss angegeben werden",
 			"Password must be specified": "Passwort muss angegeben werden",
+			"VG-Selector must be specified": "VG-Auswahl muss angegeben werden",
+			"Language must be specified": "Sprache muss angegeben werden",
+			"Connection type must be selected": "Verbindungstyp muss ausgewählt werden",
 			"Miele@Home Account via Miele@mobile-App or from https://www.miele.de": "Miele@Home Konto via Miele@mobile-App oder von https://www.miele.de",
 			"Password": "Passwort",
 
@@ -47,6 +50,7 @@
 			"Please select a connection type": "Bitte einen Verbindungstyp auswählen",
 
 			"__options__": "language",
+			"Please select": "Bitte auswählen",
 			"England": "England",
 			"Germany": "Deutschland",
 
