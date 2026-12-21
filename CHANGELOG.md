@@ -1,13 +1,16 @@
 # Versions-Historie
 
-- 3.1.1 @ 21.12.2026 10:04
+- 3.1.1 @ 21.12.2026 10:55
   - Änderung: Konfigurationsformular
     - Client-Secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar
     - Felder für Zugangsdaten etwas breiter
     - Spracheinstellung und VG-Auswahl (bei Benutzer/Passwort) müssen ausgewählt werden; bisher leere Einträge wurden als ungültiger Wert angezeigt, jetzt mit „Bitte auswählen“ und Meldung in der Konfigurationsprüfung
     - fehlender Verbindungstyp wird in der Konfigurationsprüfung gemeldet
+    - „Modul-Informationen“ und „Ressourcenverbrauch“ jetzt im Panel „Protokollierung und Debug“
   - update submodule CommonStubs
     - Formular: verdecktes Feld mit _einblenden_/_ausblenden_
+    - Formular: Modul-Informationen und Ressourcenverbrauch im Panel „Protokollierung und Debug“
+    - Formular: Beschriftung „Geheimnisse wieder ausblenden“
 
 - 3.1 @ 20.12.2026 13:52
   - Neu: Entwickler-Schlüssel wieder mit Anmeldung über Benutzername und Passwort wie bis v2.15 (Miele lässt sie wieder zu), ohne Symcon Connect; die mit v2.16 eingeführte Anmeldung im Browser bleibt als eigener Verbindungstyp erhalten

@@ -230,7 +230,7 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 | :-------------------- | :----------- |
 | Miele@Home Anmeldung  | Anmeldung bei Miele (bei _Developer_ nur mit aktivem Symcon Connect) |
 | Zugang prüfen         | Prüft, ob die Angaben korrekt sind |
-| Experten-Bereich      | Token löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich      | Token löschen |
 | Modul-Aktivitäten     | die letzten Ereignisse (Token-Erneuerung, jeder Statuswechsel des SSE-IO und die Reaktion darauf) |
 
 ### b. Konfigurator-Modul
@@ -268,7 +268,7 @@ Zu _Darstellungen statt Variablenprofilen verwenden_: Variablen mit Werte-Zuordn
 | Bezeichnung         | Beschreibung |
 | :------------------ | :----------- |
 | Daten aktualisieren | Abfrage der aktuellen Daten |
-| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen |
 
 
 Bisher unterstützte Gerätetypen

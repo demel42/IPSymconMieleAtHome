@@ -1294,7 +1294,6 @@ class MieleAtHomeSplitter extends IPSModuleStrict
                     'caption' => 'Clear token',
                     'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "ClearToken", "");',
                 ],
-                $this->GetInformationFormItem(),
             ],
         ];
 
