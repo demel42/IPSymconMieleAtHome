@@ -750,25 +750,22 @@ class MieleAtHomeSplitter extends IPSModuleStrict
 
     protected function ProcessOAuthData(): void
     {
-        if (isset($_GET['code']) == false) {
+        $oldStatus = $this->GetStatus();
+
+        $code = (string) ($_GET['code'] ?? '');
+        if ($code == '') {
             $this->SendDebug(__FUNCTION__, '"code" missing, _GET=' . $this->MaskSecrets($_GET), 0);
-            $this->SendDebug(__FUNCTION__, 'clear refresh- & access-token', 0);
-            $this->SetRefreshToken('');
-            $this->SetAccessToken('');
-            $this->MaintainStatus(self::$IS_NOLOGIN);
+            $this->OAuthFailed('code missing', $oldStatus);
             return;
         }
 
-        $code = $_GET['code'];
         $this->SendDebug(__FUNCTION__, $this->MaskSecrets('code=' . $code, [$code], ['code']), 0);
 
         $jdata = $this->Call4ApiToken(['code' => $code]);
         $this->SendDebug(__FUNCTION__, 'jdata=' . $this->MaskSecrets($jdata), 0);
         if ($jdata == false) {
-            $this->SendDebug(__FUNCTION__, 'got no token, clear refresh- & access-token', 0);
-            $this->SetRefreshToken('');
-            $this->SetAccessToken('');
-            $this->MaintainStatus(self::$IS_NOLOGIN);
+            $this->SendDebug(__FUNCTION__, 'got no token', 0);
+            $this->OAuthFailed('got no token', $oldStatus);
             return;
         }
 
@@ -781,6 +778,19 @@ class MieleAtHomeSplitter extends IPSModuleStrict
 
         if ($this->GetStatus() == self::$IS_NOLOGIN) {
             $this->MaintainStatus(IS_ACTIVE);
+        }
+    }
+
+    // ein fehlgeschlagener Login (fehlender oder ungültiger Code) verwirft eine bestehende Anmeldung nicht
+    private function OAuthFailed(string $reason, int $oldStatus): void
+    {
+        if ($this->GetRefreshToken() == '') {
+            $this->AddModuleActivity('login via Symcon Connect failed (' . $reason . ')');
+            $this->SetAccessToken('');
+            $this->MaintainStatus(self::$IS_NOLOGIN);
+        } else {
+            $this->AddModuleActivity('login via Symcon Connect failed (' . $reason . '), keep existing login');
+            $this->MaintainStatus($oldStatus);
         }
     }
 

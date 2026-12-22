@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 3.1.2 @ 22.12.2026 11:15
+  - Fix: Splitter – ein Aufruf der OAuth-Rückmeldung ohne oder mit ungültigem Code verwirft eine bestehende Anmeldung nicht mehr
+
 - 3.1.1 @ 21.12.2026 10:55
   - Änderung: Konfigurationsformular
     - Client-Secret und Passwort verdeckt, mit Schaltfläche _einblenden_/_ausblenden_ lesbar
