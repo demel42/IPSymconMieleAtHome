@@ -842,9 +842,6 @@ class MieleAtHomeSplitter extends IPSModuleStrict
         } while ($cerrno && $attempt++ <= $curl_exec_attempts);
 
         $curl_info = curl_getinfo($ch);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $httpcode = $curl_info['http_code'];
 
@@ -1028,6 +1025,18 @@ class MieleAtHomeSplitter extends IPSModuleStrict
 
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             return $formElements;
+        }
+
+        $hook = $this->ReadAttributeString('RegisteredHook');
+        if ($hook != '') {
+            $hint = $this->HookOwnerHint($hook);
+            if ($hint != '') {
+                $formElements[] = [
+                    'type'    => 'Label',
+                    'bold'    => true,
+                    'caption' => $hint,
+                ];
+            }
         }
 
         $oauth_type = $this->ReadPropertyInteger('OAuth_Type');
@@ -1668,9 +1677,6 @@ class MieleAtHomeSplitter extends IPSModuleStrict
         } while ($cerrno && $attempt++ <= $curl_exec_attempts);
 
         $curl_info = curl_getinfo($ch);
-        if (IPS_GetKernelVersion() < 8.5) {
-            curl_close($ch);
-        }
 
         $httpcode = $curl_info['http_code'];
         $redirect_url = $curl_info['redirect_url'];

@@ -1,5 +1,15 @@
 # Versions-Historie
 
+- 3.1.3 @ 26.12.2026 14:28
+  - Neu: Hinweis im Formular, wenn der WebHook nicht registriert oder einer anderen Instanz zugeordnet ist
+  - Änderung: Konfigurator: Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_ im neuen Panel „Protokollierung und Debug“ statt im Experten-Bereich; Liste der Geräte 5 bis 20 Zeilen hoch
+  - interne Änderungen
+    - `curl_close()` entfernt (ohne Wirkung seit PHP 8.0)
+    - Übersetzungsdateien: eindeutige Gliederungs-Marker (gültiges JSON)
+    - nicht mehr benutzte Übersetzung entfernt
+  - update submodule CommonStubs
+    - Zuordnung des WebHooks prüfbar, Listen im Formular (Referenzen, Ressourcenverbrauch) 5 bis 20 Zeilen hoch
+
 - 3.1.2 @ 22.12.2026 11:15
   - Fix: Splitter – ein Aufruf der OAuth-Rückmeldung ohne oder mit ungültigem Code verwirft eine bestehende Anmeldung nicht mehr
 

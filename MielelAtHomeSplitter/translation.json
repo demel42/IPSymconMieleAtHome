@@ -3,7 +3,7 @@
 		"de": {
 			"Miele@Home Splitter": "Miele@Home Splitter",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Webhook must be specified as /hook/<name>": "Webhook muss als /hook/<Name> angegeben werden",
 			"Webhook is already in use": "Webhook wird bereits verwendet",
 			"Client-ID must be specified": "Client-ID muss angegeben werden",
@@ -46,15 +46,15 @@
 			"Client-ID": "Client-ID",
 			"Client-Secret": "Client-Secret",
 
-			"__options__": "OAuth_Type",
+			"__options: OAuth_Type__": "",
 			"Please select a connection type": "Bitte einen Verbindungstyp auswählen",
 
-			"__options__": "language",
+			"__options: language__": "",
 			"Please select": "Bitte auswählen",
 			"England": "England",
 			"Germany": "Deutschland",
 
-			"__options__": "vg_selector",
+			"__options: vg_selector__": "",
 			"Austria": "Österreich",
 			"Belgium": "Belgien",
 			"England": "England",
@@ -82,7 +82,7 @@
 			"Test access": "Zugang prüfen",
 			"Clear token": "Token löschen",
 
-			"__function__": "TestAccess",
+			"__function: TestAccess__": "",
 			"invalid account-data": "ungültige Zugangsdaten",
 			"message": "Mitteilung",
 			"valid account-data": "gültige Zugangsdaten",
@@ -92,7 +92,7 @@
 				"Nach dem Speichern im Aktionsbereich \"Miele@Home Anmeldung\" drücken, das Land wählen, mit dem Miele@Home-Konto anmelden und die freizugebenden Geräte auswählen.",
 			"Symcon Connect is required for the login.": "Für die Anmeldung wird Symcon Connect benötigt.",
 
-			"__function__": "ProcessHookData",
+			"__function: ProcessHookData__": "",
 			"Login link is invalid, expired or has already been used - please reload the instance configuration and restart the login":
 				"Der Anmelde-Link ist ungültig, abgelaufen oder wurde bereits benutzt - bitte die Instanz-Konfiguration neu laden und die Anmeldung erneut starten",
 			"Login was successful": "Anmeldung war erfolgreich",

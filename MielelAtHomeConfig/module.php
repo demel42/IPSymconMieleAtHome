@@ -223,7 +223,7 @@ class MieleAtHomeConfig extends IPSModuleStrict
             'name'        => 'devices',
             'caption'     => 'Devices',
             'type'        => 'Configurator',
-            'rowCount'    => count($entries),
+            'rowCount'    => $this->FormRowCount($entries),
             'add'         => false,
             'delete'      => false,
             'sort'        => [
@@ -263,6 +263,8 @@ class MieleAtHomeConfig extends IPSModuleStrict
         ];
         $formElements[] = $this->GetRefreshDataCacheFormAction();
 
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
+
         return $formElements;
     }
 
@@ -278,15 +280,6 @@ class MieleAtHomeConfig extends IPSModuleStrict
 
             return $formActions;
         }
-
-        $formActions[] = [
-            'type'      => 'ExpansionPanel',
-            'caption'   => 'Expert area',
-            'expanded'  => false,
-            'items'     => [
-                $this->GetInformationFormItem(),
-            ],
-        ];
 
         $formActions[] = $this->GetReferencesFormAction();
 

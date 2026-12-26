@@ -3,17 +3,16 @@
 		"de": {
 			"Miele@Home device": "Miele@Home Gerät",
 
-			"__function__": "CheckUpdate",
+			"__function: CheckUpdate__": "",
 			"Adjust variableprofile 'MieleAtHome.Status'": "Variablenprofil 'MieleAtHome.Status' anpassen",
 			"Changing the polling interval to hourly (due to the use of server sent events (SSE))":
 				"Änderung des Abfrageintervalls auf stündlich (aufgrund der Nutzung von Server-Sent-Events (SSE))",
 			"Delete variable 'PowerSupply'": "Variable 'PowerSupply' löschen",
-			"Delete variable 'OperationMode'": "Variable 'OperationMode' löschen",
 			"Adjust variableprofile 'MieleAtHome.WorkProgress'": "Variablenprofil 'MieleAtHome.WorkProgress' anpassen",
 			"Delete variable 'EstimatedWaterConsumption'": "Variable 'EstimatedWaterConsumption' löschen",
 			"Delete variable 'EstimatedEnergyConsumption'": "Variable 'EstimatedEnergyConsumption' löschen",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Device id must be specified": "Geräete-Typ-ID muss angegeben sein",
 			"Fabrication number must be specified": "Seriennummer muss angegeben sein",
 
@@ -100,7 +99,7 @@
 			"__actions__": "",
 			"Update data": "Daten aktualisieren",
 
-			"__function__": "programType2text",
+			"__function: programType2text__": "",
 			"Normal operation mode": "Normalbetrieb",
 			"Own program": "Eigenes Programm",
 			"Automatic program": "Automatik-Programm",
@@ -109,7 +108,7 @@
 			"Cotton": "Baumwolle",
 			"Intensiv": "Intensiv",
 
-			"__function__": "programPhase2text",
+			"__function: programPhase2text__": "",
 			"2nd espresso": "2. Espresso",
 			"2nd grinding": "2. Mahlen",
 			"2nd pre-brewing": "2. Vorbrühen",
@@ -169,7 +168,7 @@
 			"Venting": "Entlüften",
 			"Warm air": "Warmluft",
 
-			"__function__": "dryingStep2text",
+			"__function: dryingStep2text__": "",
 			"Extra Dry": "Extratrocken",
 			"Normal Plus": "Schranktrocken Plus",
 			"Normal": "Schranktrocken",
@@ -179,7 +178,7 @@
 			"Machine iron": "Mangelfeucht",
 			"Smooth": "Glätten",
 
-			"__function__": "ventilationStep2text",
+			"__function: ventilationStep2text__": "",
 			"None": "Aus",
 			"Step 1": "Stufe 1",
 			"Step 2": "Stufe 2",

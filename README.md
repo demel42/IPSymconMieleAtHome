@@ -129,7 +129,7 @@ Benutzer (E-Mail) und Passwort des Miele@Home-Kontos, die VG-Auswahl (Land) sowi
 
 Client-ID und Client-Secret eintragen und speichern. Dann im Aktionsbereich _**Miele@Home Anmeldung**_ drücken; es öffnet sich ein Browserfenster mit der Anmeldeseite von Miele. Dort das Land wählen, mit dem Miele@Home-Konto anmelden und die Geräte auswählen, auf die zugegriffen werden darf (ohne Auswahl bleibt die Geräteliste leer). Nach der Meldung _Anmeldung war erfolgreich_ kann das Browserfenster geschlossen werden; anschließend den Zugriff mit _Zugang prüfen_ testen.
 
-Die Rückmeldung von Miele geht an den WebHook _\<Connect-URL\>/hook/MieleAtHomeSplitter/oauth_ (Property `hook`, nicht im Formular; bei Bedarf, z. B. bei mehreren Splitter-Instanzen, per Script mit `IPS_SetProperty()` und `IPS_ApplyChanges()` änderbar); der Refresh-Token ist ca. ein Jahr gültig, danach ist eine erneute Anmeldung erforderlich.
+Die Rückmeldung von Miele geht an den WebHook _\<Connect-URL\>/hook/MieleAtHomeSplitter/oauth_ (Property `hook`, nicht im Formular; bei Bedarf, z. B. bei mehreren Splitter-Instanzen, per Script mit `IPS_SetProperty()` und `IPS_ApplyChanges()` änderbar); der Refresh-Token ist ca. ein Jahr gültig, danach ist eine erneute Anmeldung erforderlich. Ist der WebHook nicht registriert oder einer anderen Instanz zugeordnet, weist ein Hinweis oben im Formular darauf hin.
 
 Hinweis: Miele hatte die Anmeldung mit Benutzername und Passwort zeitweise gesperrt; seit Dezember 2026 ist sie wieder möglich. Fällt eine der beiden Arten aus, kann in der Instanz auf die andere umgestellt werden.
 
@@ -239,6 +239,8 @@ Der Splitter versucht, eventuelle problematische Situationen in der IO-Instanz z
 | :---------- | :----------- |
 | Kategorie   | opt. Angabe einer Kategorie, unterhalb der die Instanzen angelegt werden |
 | Gerät       | Auswahlliste der Geräte des angegebenen Miele-Kontos |
+
+Im Panel _Protokollierung und Debug_ stehen die Schaltflächen _Modul-Informationen_ und _Ressourcenverbrauch_.
 
 ### c. Geräte-Modul
 

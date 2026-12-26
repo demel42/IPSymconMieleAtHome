@@ -1,11 +1,11 @@
 {
 	"translations": {
 		"de": {
-			"__variableprofile__": "MieleAtHome.YesNo",
+			"__variableprofile: MieleAtHome.YesNo__": "",
 			"No": "Nein",
 			"Yes": "Ja",
 
-			"__variableprofile__": "MieleAtHome.Status",
+			"__variableprofile: MieleAtHome.Status__": "",
 			"Unknown": "Unbekannt",
 			"Reserved": "Reserviert",
 			"Off": "Aus",
@@ -27,38 +27,38 @@
 			"Superfreezing/cooling": "Superfrost/Schnellkühlen",
 			"Cleaning program": "Reinigungsprogramm",
 
-			"__variableprofile__": "MieleAtHome.Door",
+			"__variableprofile: MieleAtHome.Door__": "",
 			"Closed": "Geschlossen",
 			"Opened": "Geöffnet",
 
-			"__variableprofile__": "MieleAtHome.Light",
+			"__variableprofile: MieleAtHome.Light__": "",
 			"On": "An",
 			"Off": "Aus",
 
-			"__variableprofile__": "MieleAtHome.PowerSupply",
+			"__variableprofile: MieleAtHome.PowerSupply__": "",
 			"switch on": "einschalten",
 			"switch off": "ausschalten",
 
-			"__variableprofile__": "MieleAtHome.Action'",
+			"__variableprofile: MieleAtHome.Action'__": "",
 			"start": "starten",
 			"pause": "pausieren",
 			"stop": "stoppen",
 
-			"__variableprofile__": "MieleAtHome.Superfreezing'",
+			"__variableprofile: MieleAtHome.Superfreezing'__": "",
 			"start": "starten",
 			"stop": "stoppen",
 
-			"__variableprofile__": "MieleAtHome.Supercooling'",
+			"__variableprofile: MieleAtHome.Supercooling'__": "",
 			"start": "starten",
 			"stop": "stoppen",
 
-			"__variableprofile__": "MieleAtHome.OperationMode'",
+			"__variableprofile: MieleAtHome.OperationMode'__": "",
 			"Normal operation mode": "Normaler Betriebsmodus",
 			"Sabbath mode": "Sabbatbetrieb",
 			"Party mode": "Party-Betrieb",
 			"Holiday mode": "Urlaubsmodus",
 
-			"__variableprofile__": "MieleAtHome.PlateStep",
+			"__variableprofile: MieleAtHome.PlateStep__": "",
 			"off": "aus",
 
 			"__status__": "",
